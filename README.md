@@ -1,19 +1,23 @@
 # 🏔️ Awadhesh Uttrakhandi – Poetry & Stories
 
 <p align="center">
+  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:101b2d,40:24536b,75:568b78,100:d6a85b&height=240&section=header&text=Awadhesh%20Uttrakhandi&fontSize=42&fontColor=fff1c1&fontAlignY=38&desc=Poetry%20%7C%20Stories%20%7C%20Emotions%20from%20the%20Himalayas&descAlignY=58&descSize=17&animation=fadeIn" width="100%" alt="Awadhesh Uttrakhandi Poetry Banner"/>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/Author-Awadhesh%20Uttrakhandi-orange?style=for-the-badge" />
   <img src="https://img.shields.io/badge/Website-Live-brightgreen?style=for-the-badge" />
   <img src="https://img.shields.io/badge/Hosted-GitHub%20Pages-blue?style=for-the-badge" />
 </p>
+
 <p align="center">
   <a href="https://www.youtube.com/@Awadheshuttrakhandi">
     <img src="https://img.shields.io/badge/YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white" height="25" />
   </a>
-  <a href="https://[instagram](https://www.instagram.com/awadhesh_uttrakhandi/)/">
+  <a href="https://www.instagram.com/awadhesh_uttrakhandi/">
     <img src="https://img.shields.io/badge/Instagram-E4405F?style=for-the-badge&logo=instagram&logoColor=white" height="25" />
   </a>
 </p>
-
 
 <p align="center">
   <b>हिमालय की गोद से, दिल की कविताएँ ❤️</b>
@@ -55,10 +59,10 @@ I love writing poems and stories that express emotions, memories, love, nature, 
 ## 📚 Explore More
 
 - 🌐 [Official Website](https://awadheshuttrakhandi.github.io/awadhesh-uttrakhandi/)
-- ▶️ [Instagram](https://www.instagram.com/awadhesh_uttrakhandi/)
+- 📸 [Instagram](https://www.instagram.com/awadhesh_uttrakhandi/)
 - 📖 [StoryMirror](https://storymirror.com/)
 - 📝 [JKRM Diaries Blog](https://jkrmdiaries.blogspot.com/)
-- ▶️ [Main youtube](https://www.youtube.com/@awadheshuttrakhandi)
+- ▶️ [Main YouTube](https://www.youtube.com/@awadheshuttrakhandi)
 
 ## ❤️ My Inspiration
 
@@ -76,4 +80,37 @@ All poems, stories, and original literary content published on this website belo
 
 <p align="center">
   <b>Made with ❤️ for Poetry, Literature & Uttarakhand</b>
+</p>
+---
+
+## 🏢 JKRM AV Solutions
+
+<p align="center">
+  <img src="https://img.shields.io/badge/JKRM-AV%20SOLUTIONS-1e668c?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Professional-Audio%20%26%20Visual-gold?style=for-the-badge" />
+</p>
+
+**Connecting Technology. Creating Experiences.**
+
+Explore **JKRM AV Solutions**, providing professional Audio-Visual equipment and customized AV solutions for corporate, educational, and government projects.
+
+### ✨ Key Services
+
+- 🎥 Professional Cameras & Video Conferencing Systems
+- 🔊 Audio Systems, Microphones & DSP
+- 🖥️ LED Displays, Projectors & Interactive Panels
+- 🏢 Hybrid Meeting Rooms & Conference Solutions
+- 🎓 Education & Training Auditorium Solutions
+- ⚙️ Installation, Engineering & Technical Support
+
+🌐 **Official Website:** [https://jkrmavsolutions.in](https://jkrmavsolutions.in)
+
+📧 **Email:** sales@jkrmavsolutions.in
+
+📞 **Contact:** +91 8375913311
+
+---
+
+<p align="center">
+  <b>Thank you for visiting Awadhesh Uttrakhandi's literary world! ❤️</b>
 </p>
