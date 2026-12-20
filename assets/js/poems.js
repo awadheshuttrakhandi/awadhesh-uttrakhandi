@@ -154,8 +154,8 @@
 
     stories.forEach((story) => {
       const storyId = `story_${story.id}`;
-      if (global.PD) {
-        global.PD[storyId] = {
+      if (typeof PD !== 'undefined') {
+        PD[storyId] = {
           tag: 'कहानी · Story',
           title: story.title,
           sm: 'https://storymirror.com/profile/mnr7gsj8/awadhesh-uttrakhandi',
@@ -219,7 +219,13 @@
       if (poemsRes.error) throw poemsRes.error;
 
       const remotePoems = poemsRes.data || [];
-      if (remotePoems.length > 0 && global.PD && global.CAT_MAP && global.EMOJI_MAP) {
+      const pdRef = typeof PD !== 'undefined' ? PD : global.PD;
+      const catRef = typeof CAT_MAP !== 'undefined' ? CAT_MAP : global.CAT_MAP;
+      const emojiRef = typeof EMOJI_MAP !== 'undefined' ? EMOJI_MAP : global.EMOJI_MAP;
+      const likesRef = typeof LIKES_DATA !== 'undefined' ? LIKES_DATA : (global.LIKES_DATA || {});
+      const defLikesRef = typeof DEFAULT_LIKES !== 'undefined' ? DEFAULT_LIKES : (global.DEFAULT_LIKES || { lc: 24, dc: 3 });
+
+      if (remotePoems.length > 0 && pdRef && catRef && emojiRef) {
         // Merge remote poems into PD (remote poems appear first)
         const mergedPD = {};
         let featuredEntry = null;
@@ -236,8 +242,8 @@
             text: row.content
           };
           mergedPD[key] = poemObj;
-          global.CAT_MAP[key] = row.category || 'जीवन';
-          global.EMOJI_MAP[key] = CATEGORY_EMOJI[row.category] || '📜';
+          catRef[key] = row.category || 'जीवन';
+          emojiRef[key] = CATEGORY_EMOJI[row.category] || '📜';
 
           if (row.is_featured && !featuredEntry) {
             featuredEntry = { id: key, poem: poemObj };
@@ -245,19 +251,19 @@
         });
 
         // Keep existing static poems as well
-        Object.keys(global.PD).forEach((k) => {
-          if (!mergedPD[k]) mergedPD[k] = global.PD[k];
+        Object.keys(pdRef).forEach((k) => {
+          if (!mergedPD[k]) mergedPD[k] = pdRef[k];
         });
 
-        Object.keys(global.PD).forEach((k) => delete global.PD[k]);
-        Object.assign(global.PD, mergedPD);
+        Object.keys(pdRef).forEach((k) => delete pdRef[k]);
+        Object.assign(pdRef, mergedPD);
 
         renderPoemCardsFromData(
-          global.PD,
-          global.CAT_MAP,
-          global.EMOJI_MAP,
-          global.LIKES_DATA || {},
-          global.DEFAULT_LIKES || { lc: 24, dc: 3 }
+          pdRef,
+          catRef,
+          emojiRef,
+          likesRef,
+          defLikesRef
         );
 
         if (featuredEntry) {
