@@ -55,6 +55,7 @@
       </div>
       <div class="topbar-right">
         <span id="admin-email-badge" class="admin-badge"></span>
+        <button id="export-backup-btn" class="btn btn-outline btn-sm" title="Download JSON backup of all poems & stories">⬇ Backup</button>
         <a href="../index.html" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">View Site ↗</a>
         <button id="logout-btn" class="btn btn-outline btn-sm">Logout</button>
       </div>
@@ -109,6 +110,12 @@
             <option value="all">All Statuses</option>
             <option value="published">Published</option>
             <option value="draft">Draft</option>
+          </select>
+          <select id="poem-sort" class="select-input">
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+            <option value="title">Title A–Z</option>
+            <option value="featured">Featured First</option>
           </select>
         </div>
 
@@ -169,14 +176,25 @@
         </div>
 
         <div class="field">
-          <label for="poem-content">Hindi Poem Content *</label>
-          <textarea id="poem-content" rows="9" required placeholder="यहाँ अपनी कविता लिखें…"></textarea>
+          <div class="editor-label-row">
+            <label for="poem-content">Poem Content (Hindi / English / Any Language) *</label>
+            <span id="poem-stats" class="editor-stats">0 words · 0 chars · 0 lines · 0 stanzas · ~1 min</span>
+          </div>
+          <div class="word-toolbar" data-target="poem-content" data-stats="poem-stats"></div>
+          <div class="find-replace-bar hidden" data-for="poem-content">
+            <input type="text" class="fr-find" placeholder="Find…" />
+            <input type="text" class="fr-replace" placeholder="Replace with…" />
+            <button type="button" class="tb-btn fr-go">Replace All</button>
+            <button type="button" class="tb-btn fr-close">✕</button>
+          </div>
+          <textarea id="poem-content" class="word-editor" rows="11" required placeholder="यहाँ अपनी कविता लिखें… (Type in Hindi, English, or any language)"></textarea>
         </div>
 
         <div class="form-row">
           <div class="field">
             <label for="poem-image">Featured Image URL (Optional)</label>
             <input type="url" id="poem-image" placeholder="https://example.com/image.jpg" />
+            <img id="poem-image-preview" class="editor-img-preview hidden" alt="Cover preview" />
           </div>
           <div class="field">
             <label for="poem-status">Status</label>
@@ -231,13 +249,24 @@
         </div>
 
         <div class="field">
-          <label for="story-content">Story Content *</label>
-          <textarea id="story-content" rows="10" required placeholder="यहाँ अपनी कहानी लिखें…"></textarea>
+          <div class="editor-label-row">
+            <label for="story-content">Story Content (Hindi / English / Any Language) *</label>
+            <span id="story-stats" class="editor-stats">0 words · 0 chars · 0 lines · 0 stanzas · ~1 min</span>
+          </div>
+          <div class="word-toolbar" data-target="story-content" data-stats="story-stats"></div>
+          <div class="find-replace-bar hidden" data-for="story-content">
+            <input type="text" class="fr-find" placeholder="Find…" />
+            <input type="text" class="fr-replace" placeholder="Replace with…" />
+            <button type="button" class="tb-btn fr-go">Replace All</button>
+            <button type="button" class="tb-btn fr-close">✕</button>
+          </div>
+          <textarea id="story-content" class="word-editor" rows="11" required placeholder="यहाँ अपनी कहानी लिखें… (Type in Hindi, English, or any language)"></textarea>
         </div>
 
         <div class="field">
           <label for="story-image">Featured Image URL (Optional)</label>
           <input type="url" id="story-image" placeholder="https://example.com/cover.jpg" />
+          <img id="story-image-preview" class="editor-img-preview hidden" alt="Story cover preview" />
         </div>
 
         <div class="modal-actions">
