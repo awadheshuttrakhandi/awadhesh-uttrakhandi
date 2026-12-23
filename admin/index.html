@@ -177,10 +177,16 @@
 
         <div class="field">
           <div class="editor-label-row">
-            <label for="poem-content">Poem Content (Hindi / English / Any Language) *</label>
+            <label for="poem-content">Poem Content *</label>
+            <div class="typing-lang-switch" data-target="poem-content">
+              <span class="lang-hint">Typing Mode:</span>
+              <button type="button" class="lang-pill" data-mode="en">English</button>
+              <button type="button" class="lang-pill active" data-mode="hi">हिन्दी (Hinglish → हिंदी)</button>
+            </div>
             <span id="poem-stats" class="editor-stats">0 words · 0 chars · 0 lines · 0 stanzas · ~1 min</span>
           </div>
           <div class="word-toolbar" data-target="poem-content" data-stats="poem-stats"></div>
+          <div class="hindi-suggestions hidden" data-for="poem-content"></div>
           <div class="find-replace-bar hidden" data-for="poem-content">
             <input type="text" class="fr-find" placeholder="Find…" />
             <input type="text" class="fr-replace" placeholder="Replace with…" />
@@ -250,10 +256,16 @@
 
         <div class="field">
           <div class="editor-label-row">
-            <label for="story-content">Story Content (Hindi / English / Any Language) *</label>
+            <label for="story-content">Story Content *</label>
+            <div class="typing-lang-switch" data-target="story-content">
+              <span class="lang-hint">Typing Mode:</span>
+              <button type="button" class="lang-pill" data-mode="en">English</button>
+              <button type="button" class="lang-pill active" data-mode="hi">हिन्दी (Hinglish → हिंदी)</button>
+            </div>
             <span id="story-stats" class="editor-stats">0 words · 0 chars · 0 lines · 0 stanzas · ~1 min</span>
           </div>
           <div class="word-toolbar" data-target="story-content" data-stats="story-stats"></div>
+          <div class="hindi-suggestions hidden" data-for="story-content"></div>
           <div class="find-replace-bar hidden" data-for="story-content">
             <input type="text" class="fr-find" placeholder="Find…" />
             <input type="text" class="fr-replace" placeholder="Replace with…" />
