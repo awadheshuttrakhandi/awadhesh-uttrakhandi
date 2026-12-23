@@ -334,6 +334,72 @@ body {
   color: var(--gold-bright);
 }
 
+/* ── TYPING LANGUAGE SWITCH & HINDI SUGGESTIONS ── */
+.typing-lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.lang-hint {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.lang-pill {
+  background: var(--bg);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.lang-pill:hover {
+  border-color: var(--gold);
+  color: var(--ivory);
+}
+
+.lang-pill.active {
+  background: linear-gradient(135deg, var(--gold), #b88452);
+  color: #0b0b0e;
+  border-color: var(--gold);
+  font-weight: 600;
+}
+
+.hindi-suggestions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 10px;
+  background: #12121a;
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  font-family: var(--font-hindi);
+}
+
+.hindi-sug-btn {
+  background: rgba(212, 165, 116, 0.12);
+  border: 1px solid var(--border);
+  color: var(--gold-bright);
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  font-family: var(--font-hindi);
+}
+
+.hindi-sug-btn:hover,
+.hindi-sug-btn.primary {
+  background: rgba(212, 165, 116, 0.28);
+  border-color: var(--gold);
+}
+
 .tb-select {
   background: var(--bg);
   color: var(--ivory);
