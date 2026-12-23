@@ -38,6 +38,10 @@
     poemStatusFilter: document.getElementById('poem-status-filter'),
     storySearch: document.getElementById('story-search'),
     storyStatusFilter: document.getElementById('story-status-filter'),
+    poemSort: document.getElementById('poem-sort'),
+    exportBackupBtn: document.getElementById('export-backup-btn'),
+    poemImagePreview: document.getElementById('poem-image-preview'),
+    storyImagePreview: document.getElementById('story-image-preview'),
 
     poemForm: document.getElementById('poem-form'),
     poemModalTitle: document.getElementById('poem-modal-title'),
@@ -149,6 +153,7 @@
     const q = (els.poemSearch.value || '').toLowerCase().trim();
     const cat = els.poemCatFilter.value;
     const status = els.poemStatusFilter.value;
+    const sortBy = els.poemSort ? els.poemSort.value : 'newest';
 
     const filtered = state.poems.filter((p) => {
       const matchQ =
@@ -159,6 +164,13 @@
       const matchCat = cat === 'all' || p.category === cat;
       const matchStatus = status === 'all' || p.status === status;
       return matchQ && matchCat && matchStatus;
+    });
+
+    filtered.sort((a, b) => {
+      if (sortBy === 'oldest') return new Date(a.created_at) - new Date(b.created_at);
+      if (sortBy === 'title') return (a.title || '').localeCompare(b.title || '');
+      if (sortBy === 'featured') return Number(Boolean(b.is_featured)) - Number(Boolean(a.is_featured));
+      return new Date(b.created_at) - new Date(a.created_at);
     });
 
     if (filtered.length === 0) {
@@ -181,6 +193,10 @@
           <p class="item-excerpt">${escapeHtml(p.description || p.content)}</p>
           <div class="item-actions">
             <button class="btn btn-outline btn-sm" data-action="edit-poem" data-id="${escapeHtml(p.id)}">Edit</button>
+            <button class="btn btn-ghost btn-sm" data-action="toggle-poem-status" data-id="${escapeHtml(p.id)}">${p.status === 'published' ? 'Unpublish' : 'Publish'}</button>
+            <button class="btn btn-ghost btn-sm" data-action="toggle-poem-featured" data-id="${escapeHtml(p.id)}">${p.is_featured ? '★ Unfeature' : '☆ Feature'}</button>
+            <button class="btn btn-ghost btn-sm" data-action="duplicate-poem" data-id="${escapeHtml(p.id)}">Clone</button>
+            <button class="btn btn-ghost btn-sm" data-action="copy-poem" data-id="${escapeHtml(p.id)}">Copy</button>
             <button class="btn btn-ghost btn-sm" data-action="preview-poem" data-id="${escapeHtml(p.id)}">Preview</button>
             <button class="btn btn-danger btn-sm" data-action="delete-poem" data-id="${escapeHtml(p.id)}">Delete</button>
           </div>
@@ -222,6 +238,8 @@
           <p class="item-excerpt">${escapeHtml(s.description || s.content)}</p>
           <div class="item-actions">
             <button class="btn btn-outline btn-sm" data-action="edit-story" data-id="${escapeHtml(s.id)}">Edit</button>
+            <button class="btn btn-ghost btn-sm" data-action="toggle-story-status" data-id="${escapeHtml(s.id)}">${s.status === 'published' ? 'Unpublish' : 'Publish'}</button>
+            <button class="btn btn-ghost btn-sm" data-action="copy-story" data-id="${escapeHtml(s.id)}">Copy</button>
             <button class="btn btn-ghost btn-sm" data-action="preview-story" data-id="${escapeHtml(s.id)}">Preview</button>
             <button class="btn btn-danger btn-sm" data-action="delete-story" data-id="${escapeHtml(s.id)}">Delete</button>
           </div>
@@ -444,22 +462,80 @@
       });
     });
 
-    // Filters
+    // Filters & Sort
     els.poemSearch.addEventListener('input', renderPoems);
     els.poemCatFilter.addEventListener('change', renderPoems);
     els.poemStatusFilter.addEventListener('change', renderPoems);
+    if (els.poemSort) els.poemSort.addEventListener('change', renderPoems);
     els.storySearch.addEventListener('input', renderStories);
     els.storyStatusFilter.addEventListener('change', renderStories);
 
+    // Export JSON Backup
+    if (els.exportBackupBtn) {
+      els.exportBackupBtn.addEventListener('click', () => {
+        const backup = {
+          exportedAt: new Date().toISOString(),
+          poems: state.poems,
+          stories: state.stories
+        };
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `awadhesh-poetry-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Backup downloaded!');
+      });
+    }
+
+    // Live Image URL Thumbnail Previews
+    function bindImagePreview(inputEl, previewEl) {
+      if (!inputEl || !previewEl) return;
+      const update = () => {
+        const url = inputEl.value.trim();
+        if (url) {
+          previewEl.src = url;
+          previewEl.classList.remove('hidden');
+          previewEl.onerror = () => previewEl.classList.add('hidden');
+        } else {
+          previewEl.classList.add('hidden');
+          previewEl.removeAttribute('src');
+        }
+      };
+      inputEl.addEventListener('input', update);
+    }
+    bindImagePreview(els.poemImage, els.poemImagePreview);
+    bindImagePreview(els.storyImage, els.storyImagePreview);
+
+    // Keyboard shortcuts: Esc closes modals, Ctrl+S saves active editor
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        ['poem-modal', 'story-modal', 'preview-modal', 'delete-modal'].forEach(closeModal);
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        const poemModal = document.getElementById('poem-modal');
+        const storyModal = document.getElementById('story-modal');
+        if (poemModal && !poemModal.classList.contains('hidden')) {
+          e.preventDefault();
+          els.poemForm.requestSubmit();
+        } else if (storyModal && !storyModal.classList.contains('hidden')) {
+          e.preventDefault();
+          els.storyForm.requestSubmit();
+        }
+      }
+    });
+
     // Delegated card actions
-    els.poemsList.addEventListener('click', (e) => {
+    els.poemsList.addEventListener('click', async (e) => {
       const btn = e.target.closest('[data-action]');
       if (!btn) return;
       const poem = state.poems.find((p) => p.id === btn.dataset.id);
       if (!poem) return;
 
-      if (btn.dataset.action === 'edit-poem') openPoemEditor(poem);
-      if (btn.dataset.action === 'preview-poem') {
+      const action = btn.dataset.action;
+      if (action === 'edit-poem') openPoemEditor(poem);
+      if (action === 'preview-poem') {
         openPreview({
           badge: `${poem.category} · ${poem.status}`,
           title: poem.title,
@@ -468,21 +544,59 @@
           imageUrl: poem.image_url
         });
       }
-      if (btn.dataset.action === 'delete-poem') {
+      if (action === 'toggle-poem-status') {
+        const nextStatus = poem.status === 'published' ? 'draft' : 'published';
+        const { error } = await state.client.from('poems').update({ status: nextStatus }).eq('id', poem.id);
+        if (error) return showToast(error.message, true);
+        showToast(`Poem marked as ${nextStatus}.`);
+        await loadAllContent();
+      }
+      if (action === 'toggle-poem-featured') {
+        const nextFeat = !poem.is_featured;
+        const { error } = await state.client.from('poems').update({ is_featured: nextFeat }).eq('id', poem.id);
+        if (error) return showToast(error.message, true);
+        showToast(nextFeat ? 'Marked as Featured!' : 'Removed from Featured.');
+        await loadAllContent();
+      }
+      if (action === 'duplicate-poem') {
+        const clone = {
+          title: `${poem.title} (Copy)`,
+          category: poem.category,
+          description: poem.description || '',
+          content: poem.content,
+          image_url: poem.image_url || '',
+          status: 'draft',
+          is_featured: false
+        };
+        const { error } = await state.client.from('poems').insert([clone]);
+        if (error) return showToast(error.message, true);
+        showToast('Poem duplicated as draft.');
+        await loadAllContent();
+      }
+      if (action === 'copy-poem') {
+        try {
+          await navigator.clipboard.writeText(`${poem.title}\n\n${poem.content}`);
+          showToast('Poem copied to clipboard!');
+        } catch {
+          showToast('Could not copy to clipboard', true);
+        }
+      }
+      if (action === 'delete-poem') {
         state.pendingDelete = { type: 'poems', id: poem.id, title: poem.title };
         els.deleteMessage.textContent = `Delete poem "${poem.title}" permanently?`;
         openModal('delete-modal');
       }
     });
 
-    els.storiesList.addEventListener('click', (e) => {
+    els.storiesList.addEventListener('click', async (e) => {
       const btn = e.target.closest('[data-action]');
       if (!btn) return;
       const story = state.stories.find((s) => s.id === btn.dataset.id);
       if (!story) return;
 
-      if (btn.dataset.action === 'edit-story') openStoryEditor(story);
-      if (btn.dataset.action === 'preview-story') {
+      const action = btn.dataset.action;
+      if (action === 'edit-story') openStoryEditor(story);
+      if (action === 'preview-story') {
         openPreview({
           badge: `Story · ${story.status}`,
           title: story.title,
@@ -491,7 +605,22 @@
           imageUrl: story.image_url
         });
       }
-      if (btn.dataset.action === 'delete-story') {
+      if (action === 'toggle-story-status') {
+        const nextStatus = story.status === 'published' ? 'draft' : 'published';
+        const { error } = await state.client.from('stories').update({ status: nextStatus }).eq('id', story.id);
+        if (error) return showToast(error.message, true);
+        showToast(`Story marked as ${nextStatus}.`);
+        await loadAllContent();
+      }
+      if (action === 'copy-story') {
+        try {
+          await navigator.clipboard.writeText(`${story.title}\n\n${story.content}`);
+          showToast('Story copied to clipboard!');
+        } catch {
+          showToast('Could not copy to clipboard', true);
+        }
+      }
+      if (action === 'delete-story') {
         state.pendingDelete = { type: 'stories', id: story.id, title: story.title };
         els.deleteMessage.textContent = `Delete story "${story.title}" permanently?`;
         openModal('delete-modal');
@@ -500,59 +629,234 @@
 
     els.confirmDeleteBtn.addEventListener('click', executeDelete);
 
-    // Word-like Editor Toolbar & Live Stats
+    // Word-like Editor Toolbar (35+ Tools) & Live Stats
     function updateEditorStats(textarea) {
-      const statsEl = document.getElementById('poem-stats');
+      const statsId = textarea && textarea.id === 'story-content' ? 'story-stats' : 'poem-stats';
+      const statsEl = document.getElementById(statsId);
       if (!statsEl || !textarea) return;
-      const text = textarea.value.trim();
-      const words = text ? text.split(/\s+/).length : 0;
-      const lines = textarea.value ? textarea.value.split('\n').length : 0;
-      statsEl.textContent = `${words} words · ${lines} lines`;
+      const raw = textarea.value || '';
+      const trimmed = raw.trim();
+      const words = trimmed ? trimmed.split(/\s+/).length : 0;
+      const chars = raw.length;
+      const lines = raw ? raw.split('\n').length : 0;
+      const stanzas = trimmed ? trimmed.split(/\n\s*\n/).length : 0;
+      const mins = Math.max(1, Math.ceil(words / 120));
+      statsEl.textContent = `${words} words · ${chars} chars · ${lines} lines · ${stanzas} stanzas · ~${mins} min`;
     }
 
     if (els.poemContent) {
       els.poemContent.addEventListener('input', () => updateEditorStats(els.poemContent));
     }
+    if (els.storyContent) {
+      els.storyContent.addEventListener('input', () => updateEditorStats(els.storyContent));
+    }
+
+    const TOOLBAR_HTML = `
+      <select class="tb-select tb-lang" title="Writing Language / Font">
+        <option value="hi">हिन्दी (Devanagari)</option>
+        <option value="en">English (Serif)</option>
+        <option value="auto">Bilingual / Any</option>
+        <option value="mono">Monospace</option>
+      </select>
+      <select class="tb-select tb-template" title="Insert Poetry / Writing Template">
+        <option value="">Templates…</option>
+        <option value="doha">दोहा (Doha)</option>
+        <option value="ghazal">ग़ज़ल (Ghazal)</option>
+        <option value="kavita">कविता (4-Stanza)</option>
+        <option value="story">कहानी (Story Intro)</option>
+      </select>
+      <span class="tb-sep"></span>
+      <button type="button" class="tb-btn" data-cmd="bold" title="Bold (**text**)"><b>B</b></button>
+      <button type="button" class="tb-btn" data-cmd="italic" title="Italic (*text*)"><i>I</i></button>
+      <button type="button" class="tb-btn" data-cmd="underline" title="Underline (__text__)"><u>U</u></button>
+      <button type="button" class="tb-btn" data-cmd="strike" title="Strikethrough (~~text~~)"><s>S</s></button>
+      <button type="button" class="tb-btn" data-cmd="heading" title="Heading (# )">H1</button>
+      <button type="button" class="tb-btn" data-cmd="blockquote" title="Blockquote (> )">❝</button>
+      <button type="button" class="tb-btn" data-cmd="quote" title="Double Quotes (“ ”)">“”</button>
+      <button type="button" class="tb-btn" data-cmd="squote" title="Single Quotes (‘ ’)">‘’</button>
+      <button type="button" class="tb-btn" data-cmd="paren" title="Parentheses ( )">( )</button>
+      <span class="tb-sep"></span>
+      <button type="button" class="tb-btn" data-insert="।" title="Poorna Viram (।)">।</button>
+      <button type="button" class="tb-btn" data-insert="॥" title="Double Viram (॥)">॥</button>
+      <button type="button" class="tb-btn" data-insert="—" title="Em Dash (—)">—</button>
+      <button type="button" class="tb-btn" data-insert="…" title="Ellipsis (…)">…</button>
+      <button type="button" class="tb-btn" data-insert=" · " title="Middle Dot (·)">·</button>
+      <button type="button" class="tb-btn" data-insert="ॐ" title="Om (ॐ)">ॐ</button>
+      <button type="button" class="tb-btn" data-insert="✦" title="Star Ornament (✦)">✦</button>
+      <button type="button" class="tb-btn" data-insert="&#10;─── ✦ ───&#10;" title="Divider Line">―✦―</button>
+      <button type="button" class="tb-btn" data-insert="&#10;&#10;" title="Stanza / Paragraph Break">¶ Stanza</button>
+      <button type="button" class="tb-btn" data-insert="• " title="Bullet Point">• List</button>
+      <button type="button" class="tb-btn" data-insert="१. " title="Hindi Numbered Line">१.</button>
+      <span class="tb-sep"></span>
+      <button type="button" class="tb-btn" data-align="left" title="Align Left">⫷</button>
+      <button type="button" class="tb-btn" data-align="center" title="Align Center">⫶</button>
+      <button type="button" class="tb-btn" data-align="right" title="Align Right">⫸</button>
+      <button type="button" class="tb-btn" data-size="down" title="Decrease Font">A-</button>
+      <button type="button" class="tb-btn" data-size="up" title="Increase Font">A+</button>
+      <button type="button" class="tb-btn" data-action-ed="spacing" title="Toggle Line Spacing">↕</button>
+      <span class="tb-sep"></span>
+      <button type="button" class="tb-btn" data-case="upper" title="UPPERCASE">AA</button>
+      <button type="button" class="tb-btn" data-case="lower" title="lowercase">aa</button>
+      <button type="button" class="tb-btn" data-case="title" title="Title Case">Aa</button>
+      <span class="tb-sep"></span>
+      <button type="button" class="tb-btn" data-action-ed="undo" title="Undo">↶</button>
+      <button type="button" class="tb-btn" data-action-ed="redo" title="Redo">↷</button>
+      <button type="button" class="tb-btn" data-action-ed="find" title="Find & Replace">🔍</button>
+      <button type="button" class="tb-btn" data-action-ed="clean" title="Clean Extra Spaces">🧹</button>
+      <button type="button" class="tb-btn" data-action-ed="copy" title="Copy All Text">📋</button>
+      <button type="button" class="tb-btn" data-action-ed="zen" title="Zen / Tall Editor Mode">⛶ Zen</button>
+      <button type="button" class="tb-btn" data-action-ed="clear" title="Clear Text">🗑</button>
+    `;
+
+    const TEMPLATES = {
+      doha: 'पहली पंक्ति यहाँ लिखें,\nदूसरी पंक्ति यहाँ लिखें।\nतीसरी पंक्ति यहाँ लिखें,\nचौथी पंक्ति यहाँ लिखें॥',
+      ghazal: 'मतला (पहला शेर) — पहली पंक्ति,\nमतला — दूसरी पंक्ति।\n\nदूसरा शेर — पहली पंक्ति,\nदूसरा शेर — दूसरी पंक्ति।',
+      kavita: 'प्रथम छंद —\nपंक्ति १\nपंक्ति २\n\nद्वितीय छंद —\nपंक्ति ३\nपंक्ति ४',
+      story: 'शीर्षक: \n\nप्रारंभ —\nयहाँ से कहानी शुरू करें…\n\nमुख्य घटना —\n\nनिष्कर्ष —\n'
+    };
 
     document.querySelectorAll('.word-toolbar').forEach((toolbar) => {
+      toolbar.innerHTML = TOOLBAR_HTML;
       const targetId = toolbar.dataset.target;
       const textarea = document.getElementById(targetId);
       if (!textarea) return;
 
+      const frBar = document.querySelector(`.find-replace-bar[data-for="${targetId}"]`);
+      if (frBar) {
+        const findInp = frBar.querySelector('.fr-find');
+        const repInp = frBar.querySelector('.fr-replace');
+        frBar.querySelector('.fr-go').addEventListener('click', () => {
+          const f = findInp.value;
+          if (!f) return;
+          textarea.value = textarea.value.split(f).join(repInp.value);
+          updateEditorStats(textarea);
+          showToast('Replaced all occurrences.');
+        });
+        frBar.querySelector('.fr-close').addEventListener('click', () => frBar.classList.add('hidden'));
+      }
+
       const langSelect = toolbar.querySelector('.tb-lang');
       if (langSelect) {
         langSelect.addEventListener('change', () => {
-          textarea.classList.remove('lang-en', 'lang-auto');
+          textarea.classList.remove('lang-en', 'lang-auto', 'lang-mono');
           if (langSelect.value === 'en') textarea.classList.add('lang-en');
           if (langSelect.value === 'auto') textarea.classList.add('lang-auto');
+          if (langSelect.value === 'mono') textarea.classList.add('lang-mono');
           textarea.focus();
         });
       }
 
-      toolbar.addEventListener('click', (e) => {
+      const tplSelect = toolbar.querySelector('.tb-template');
+      if (tplSelect) {
+        tplSelect.addEventListener('change', () => {
+          const tpl = TEMPLATES[tplSelect.value];
+          if (tpl) {
+            const pos = textarea.selectionStart;
+            textarea.setRangeText((textarea.value ? '\n\n' : '') + tpl, pos, pos, 'end');
+            updateEditorStats(textarea);
+          }
+          tplSelect.value = '';
+          textarea.focus();
+        });
+      }
+
+      toolbar.addEventListener('click', async (e) => {
         const btn = e.target.closest('.tb-btn');
         if (!btn) return;
 
         if (btn.dataset.size) {
           const current = parseFloat(getComputedStyle(textarea).fontSize) || 16;
-          const next = btn.dataset.size === 'up' ? Math.min(current + 2, 26) : Math.max(current - 2, 13);
+          const next = btn.dataset.size === 'up' ? Math.min(current + 2, 28) : Math.max(current - 2, 13);
           textarea.style.fontSize = `${next}px`;
+          return;
+        }
+
+        if (btn.dataset.align) {
+          textarea.style.textAlign = btn.dataset.align;
+          return;
+        }
+
+        if (btn.dataset.actionEd) {
+          const act = btn.dataset.actionEd;
+          if (act === 'undo') document.execCommand('undo');
+          if (act === 'redo') document.execCommand('redo');
+          if (act === 'find' && frBar) frBar.classList.toggle('hidden');
+          if (act === 'spacing') {
+            textarea.style.lineHeight = textarea.style.lineHeight === '2.2' ? '1.75' : '2.2';
+            btn.classList.toggle('active');
+          }
+          if (act === 'clean') {
+            textarea.value = textarea.value
+              .split('\n')
+              .map((l) => l.trimEnd())
+              .join('\n')
+              .replace(/\n{3,}/g, '\n\n')
+              .trim();
+            updateEditorStats(textarea);
+            showToast('Cleaned extra spaces.');
+          }
+          if (act === 'copy') {
+            try {
+              await navigator.clipboard.writeText(textarea.value);
+              showToast('Editor text copied!');
+            } catch {
+              showToast('Copy failed', true);
+            }
+          }
+          if (act === 'zen') {
+            textarea.classList.toggle('zen-mode');
+            btn.classList.toggle('active');
+          }
+          if (act === 'clear') {
+            if (!textarea.value || confirm('Clear all text in this editor?')) {
+              textarea.value = '';
+              updateEditorStats(textarea);
+            }
+          }
+          textarea.focus();
           return;
         }
 
         const start = textarea.selectionStart;
         const end = textarea.selectionEnd;
         const selected = textarea.value.slice(start, end);
-        let replacement = '';
 
+        if (btn.dataset.case) {
+          const src = selected || textarea.value;
+          let out = src;
+          if (btn.dataset.case === 'upper') out = src.toUpperCase();
+          if (btn.dataset.case === 'lower') out = src.toLowerCase();
+          if (btn.dataset.case === 'title') {
+            out = src.replace(/\w\S*/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+          }
+          if (selected) textarea.setRangeText(out, start, end, 'select');
+          else textarea.value = out;
+          updateEditorStats(textarea);
+          textarea.focus();
+          return;
+        }
+
+        let replacement = '';
         if (btn.dataset.insert !== undefined) {
           replacement = btn.dataset.insert;
         } else if (btn.dataset.cmd === 'bold') {
           replacement = `**${selected || 'text'}**`;
         } else if (btn.dataset.cmd === 'italic') {
           replacement = `*${selected || 'text'}*`;
+        } else if (btn.dataset.cmd === 'underline') {
+          replacement = `__${selected || 'text'}__`;
+        } else if (btn.dataset.cmd === 'strike') {
+          replacement = `~~${selected || 'text'}~~`;
+        } else if (btn.dataset.cmd === 'heading') {
+          replacement = `# ${selected || 'Heading'}`;
+        } else if (btn.dataset.cmd === 'blockquote') {
+          replacement = `> ${selected || 'Quote'}`;
         } else if (btn.dataset.cmd === 'quote') {
           replacement = `“${selected || 'text'}”`;
+        } else if (btn.dataset.cmd === 'squote') {
+          replacement = `‘${selected || 'text'}’`;
+        } else if (btn.dataset.cmd === 'paren') {
+          replacement = `(${selected || 'text'})`;
         }
 
         textarea.setRangeText(replacement, start, end, 'end');
