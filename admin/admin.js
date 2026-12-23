@@ -629,6 +629,188 @@
 
     els.confirmDeleteBtn.addEventListener('click', executeDelete);
 
+    // ── REAL-TIME ENGLISH -> HINDI TRANSLITERATION (Google Input Tools + Offline Fallback) ──
+    const typingModeMap = {
+      'poem-content': 'hi',
+      'story-content': 'hi'
+    };
+
+    const OFFLINE_HINDI_MAP = {
+      namaste: 'नमस्ते',
+      prem: 'प्रेम',
+      pahar: 'पहाड़',
+      pahad: 'पहाड़',
+      bhakti: 'भक्ति',
+      desh: 'देश',
+      yaadein: 'यादें',
+      yaad: 'याद',
+      jeevan: 'जीवन',
+      jivan: 'जीवन',
+      maa: 'माँ',
+      ma: 'माँ',
+      pyar: 'प्यार',
+      pyaar: 'प्यार',
+      dil: 'दिल',
+      zindagi: 'ज़िन्दगी',
+      kavita: 'कविता',
+      kahani: 'कहानी',
+      uttrakhand: 'उत्तराखंड',
+      uttarakhand: 'उत्तराखंड',
+      awadhesh: 'अवधेश',
+      uttrakhandi: 'उत्तराखंडी',
+      hai: 'है',
+      hain: 'हैं',
+      ho: 'हो',
+      hu: 'हूँ',
+      hoon: 'हूँ',
+      main: 'मैं',
+      tum: 'तुम',
+      aap: 'आप',
+      hum: 'हम',
+      kya: 'क्या',
+      kaise: 'कैसे',
+      nahi: 'नहीं',
+      aur: 'और',
+      ke: 'के',
+      ki: 'की',
+      ka: 'का',
+      ko: 'को',
+      se: 'से',
+      mein: 'में',
+      par: 'पर'
+    };
+
+    async function fetchHindiTransliteration(word) {
+      if (!word || !/^[a-zA-Z]+$/.test(word)) return [];
+      const lower = word.toLowerCase();
+      try {
+        const url = `https://inputtools.google.com/request?text=${encodeURIComponent(word)}&itc=hi-t-i0-und&num=5&cp=0&cs=1&ie=utf-8&oe=utf-8&app=demopage`;
+        const res = await fetch(url);
+        if (res.ok) {
+          const json = await res.json();
+          if (json[0] === 'SUCCESS' && json[1] && json[1][0] && json[1][0][1]) {
+            return json[1][0][1];
+          }
+        }
+      } catch {
+        // fallback below
+      }
+      return OFFLINE_HINDI_MAP[lower] ? [OFFLINE_HINDI_MAP[lower]] : [];
+    }
+
+    function getWordBeforeCursor(textarea) {
+      const pos = textarea.selectionStart;
+      const before = textarea.value.slice(0, pos);
+      const match = before.match(/([a-zA-Z]+)$/);
+      if (!match) return null;
+      return { word: match[1], start: pos - match[1].length, end: pos };
+    }
+
+    function replaceWordInTextarea(textarea, start, end, replacement, trailingChar) {
+      textarea.setRangeText(replacement + (trailingChar || ''), start, end, 'end');
+      updateEditorStats(textarea);
+    }
+
+    document.querySelectorAll('.typing-lang-switch').forEach((sw) => {
+      const targetId = sw.dataset.target;
+      const textarea = document.getElementById(targetId);
+      const sugBar = document.querySelector(`.hindi-suggestions[data-for="${targetId}"]`);
+      if (!textarea) return;
+
+      let latestSuggestions = [];
+      let latestWordRange = null;
+
+      function hideSuggestions() {
+        if (sugBar) {
+          sugBar.classList.add('hidden');
+          sugBar.innerHTML = '';
+        }
+        latestSuggestions = [];
+        latestWordRange = null;
+      }
+
+      function renderSuggestions(list, range) {
+        if (!sugBar || !list || list.length === 0) {
+          hideSuggestions();
+          return;
+        }
+        latestSuggestions = list;
+        latestWordRange = range;
+        sugBar.innerHTML =
+          '<span class="lang-hint">हिन्दी:</span>' +
+          list
+            .map(
+              (w, idx) =>
+                `<button type="button" class="hindi-sug-btn ${idx === 0 ? 'primary' : ''}" data-word="${escapeHtml(w)}">${escapeHtml(w)}</button>`
+            )
+            .join('');
+        sugBar.classList.remove('hidden');
+      }
+
+      if (sugBar) {
+        sugBar.addEventListener('click', (e) => {
+          const btn = e.target.closest('.hindi-sug-btn');
+          if (!btn || !latestWordRange) return;
+          replaceWordInTextarea(textarea, latestWordRange.start, latestWordRange.end, btn.dataset.word, ' ');
+          hideSuggestions();
+          textarea.focus();
+        });
+      }
+
+      sw.addEventListener('click', (e) => {
+        const pill = e.target.closest('.lang-pill');
+        if (!pill) return;
+        sw.querySelectorAll('.lang-pill').forEach((p) => p.classList.remove('active'));
+        pill.classList.add('active');
+        typingModeMap[targetId] = pill.dataset.mode;
+        if (pill.dataset.mode === 'en') {
+          hideSuggestions();
+          showToast('English typing mode active');
+        } else {
+          showToast('हिन्दी typing mode active (English mein likhein → हिंदी बनेगा)');
+        }
+        textarea.focus();
+      });
+
+      let debounceTimer = null;
+      textarea.addEventListener('input', () => {
+        if (typingModeMap[targetId] !== 'hi') {
+          hideSuggestions();
+          return;
+        }
+        const info = getWordBeforeCursor(textarea);
+        if (!info) {
+          hideSuggestions();
+          return;
+        }
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(async () => {
+          const suggestions = await fetchHindiTransliteration(info.word);
+          const currentInfo = getWordBeforeCursor(textarea);
+          if (currentInfo && currentInfo.word === info.word) {
+            renderSuggestions(suggestions, currentInfo);
+          }
+        }, 120);
+      });
+
+      textarea.addEventListener('keydown', async (e) => {
+        if (typingModeMap[targetId] !== 'hi') return;
+        if (e.key === ' ' || e.key === 'Enter' || e.key === ',' || e.key === '.') {
+          const info = getWordBeforeCursor(textarea);
+          if (!info) return;
+          e.preventDefault();
+          const trailer = e.key === 'Enter' ? '\n' : e.key === '.' ? '। ' : e.key === ',' ? ', ' : ' ';
+          let chosen = latestSuggestions[0];
+          if (!chosen || !latestWordRange || latestWordRange.end !== info.end) {
+            const fetched = await fetchHindiTransliteration(info.word);
+            chosen = fetched[0] || info.word;
+          }
+          replaceWordInTextarea(textarea, info.start, info.end, chosen, trailer);
+          hideSuggestions();
+        }
+      });
+    });
+
     // Word-like Editor Toolbar (35+ Tools) & Live Stats
     function updateEditorStats(textarea) {
       const statsId = textarea && textarea.id === 'story-content' ? 'story-stats' : 'poem-stats';
