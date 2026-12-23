@@ -499,6 +499,67 @@
     });
 
     els.confirmDeleteBtn.addEventListener('click', executeDelete);
+
+    // Word-like Editor Toolbar & Live Stats
+    function updateEditorStats(textarea) {
+      const statsEl = document.getElementById('poem-stats');
+      if (!statsEl || !textarea) return;
+      const text = textarea.value.trim();
+      const words = text ? text.split(/\s+/).length : 0;
+      const lines = textarea.value ? textarea.value.split('\n').length : 0;
+      statsEl.textContent = `${words} words · ${lines} lines`;
+    }
+
+    if (els.poemContent) {
+      els.poemContent.addEventListener('input', () => updateEditorStats(els.poemContent));
+    }
+
+    document.querySelectorAll('.word-toolbar').forEach((toolbar) => {
+      const targetId = toolbar.dataset.target;
+      const textarea = document.getElementById(targetId);
+      if (!textarea) return;
+
+      const langSelect = toolbar.querySelector('.tb-lang');
+      if (langSelect) {
+        langSelect.addEventListener('change', () => {
+          textarea.classList.remove('lang-en', 'lang-auto');
+          if (langSelect.value === 'en') textarea.classList.add('lang-en');
+          if (langSelect.value === 'auto') textarea.classList.add('lang-auto');
+          textarea.focus();
+        });
+      }
+
+      toolbar.addEventListener('click', (e) => {
+        const btn = e.target.closest('.tb-btn');
+        if (!btn) return;
+
+        if (btn.dataset.size) {
+          const current = parseFloat(getComputedStyle(textarea).fontSize) || 16;
+          const next = btn.dataset.size === 'up' ? Math.min(current + 2, 26) : Math.max(current - 2, 13);
+          textarea.style.fontSize = `${next}px`;
+          return;
+        }
+
+        const start = textarea.selectionStart;
+        const end = textarea.selectionEnd;
+        const selected = textarea.value.slice(start, end);
+        let replacement = '';
+
+        if (btn.dataset.insert !== undefined) {
+          replacement = btn.dataset.insert;
+        } else if (btn.dataset.cmd === 'bold') {
+          replacement = `**${selected || 'text'}**`;
+        } else if (btn.dataset.cmd === 'italic') {
+          replacement = `*${selected || 'text'}*`;
+        } else if (btn.dataset.cmd === 'quote') {
+          replacement = `“${selected || 'text'}”`;
+        }
+
+        textarea.setRangeText(replacement, start, end, 'end');
+        textarea.focus();
+        updateEditorStats(textarea);
+      });
+    });
   }
 
   async function init() {
