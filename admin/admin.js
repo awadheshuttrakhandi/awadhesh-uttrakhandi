@@ -10,6 +10,7 @@
     user: null,
     poems: [],
     stories: [],
+    submissions: [],
     pendingDelete: null // { type: 'poems' | 'stories', id: string, title: string }
   };
 
@@ -33,6 +34,8 @@
 
     poemsList: document.getElementById('poems-list'),
     storiesList: document.getElementById('stories-list'),
+    submissionsList: document.getElementById('submissions-list'),
+    subBadge: document.getElementById('sub-badge'),
     poemSearch: document.getElementById('poem-search'),
     poemCatFilter: document.getElementById('poem-cat-filter'),
     poemStatusFilter: document.getElementById('poem-status-filter'),
@@ -127,9 +130,10 @@
   async function loadAllContent() {
     if (!state.client) return;
     try {
-      const [poemsRes, storiesRes] = await Promise.all([
+      const [poemsRes, storiesRes, subsRes] = await Promise.all([
         state.client.from('poems').select('*').order('created_at', { ascending: false }),
-        state.client.from('stories').select('*').order('created_at', { ascending: false })
+        state.client.from('stories').select('*').order('created_at', { ascending: false }),
+        state.client.from('poem_submissions').select('*').order('created_at', { ascending: false })
       ]);
 
       if (poemsRes.error) throw poemsRes.error;
@@ -137,10 +141,12 @@
 
       state.poems = poemsRes.data || [];
       state.stories = storiesRes.data || [];
+      state.submissions = (subsRes && !subsRes.error && subsRes.data) ? subsRes.data : [];
 
       updateStats();
       renderPoems();
       renderStories();
+      renderSubmissions();
     } catch (err) {
       console.error(err);
       showToast(err.message || 'Failed to load content from Supabase', true);
@@ -252,6 +258,44 @@
             <button class="btn btn-ghost btn-sm" data-action="copy-story" data-id="${escapeHtml(s.id)}">Copy</button>
             <button class="btn btn-ghost btn-sm" data-action="preview-story" data-id="${escapeHtml(s.id)}">Preview</button>
             <button class="btn btn-danger btn-sm" data-action="delete-story" data-id="${escapeHtml(s.id)}">Delete</button>
+          </div>
+        </article>
+      `
+      )
+      .join('');
+  }
+
+  function renderSubmissions() {
+    if (!els.submissionsList) return;
+    const pendingCount = state.submissions.filter((s) => s.status === 'pending').length;
+    if (els.subBadge) {
+      els.subBadge.textContent = pendingCount;
+      els.subBadge.classList.toggle('hidden', pendingCount === 0);
+    }
+
+    if (state.submissions.length === 0) {
+      els.submissionsList.innerHTML = '<div class="empty-state">No reader submissions yet.</div>';
+      return;
+    }
+
+    els.submissionsList.innerHTML = state.submissions
+      .map(
+        (sub) => `
+        <article class="item-card">
+          <div class="item-top">
+            <h3 class="item-title">${escapeHtml(sub.title)}</h3>
+            <div class="badges">
+              <span class="badge">${escapeHtml(sub.category)}</span>
+              <span class="badge ${sub.status === 'approved' ? 'published' : 'draft'}">${escapeHtml(sub.status)}</span>
+            </div>
+          </div>
+          <p style="font-size:0.78rem;color:var(--gold);margin:0;">By ${escapeHtml(sub.author_name)} (${escapeHtml(sub.author_email)})</p>
+          <p class="item-excerpt">${escapeHtml(sub.content)}</p>
+          <div class="item-actions">
+            <button class="btn btn-gold btn-sm" data-action="publish-sub" data-id="${escapeHtml(sub.id)}">Approve & Publish</button>
+            <button class="btn btn-outline btn-sm" data-action="draft-sub" data-id="${escapeHtml(sub.id)}">Save Draft</button>
+            <button class="btn btn-ghost btn-sm" data-action="preview-sub" data-id="${escapeHtml(sub.id)}">Preview</button>
+            <button class="btn btn-danger btn-sm" data-action="delete-sub" data-id="${escapeHtml(sub.id)}">Delete</button>
           </div>
         </article>
       `
@@ -400,6 +444,8 @@
         const target = btn.dataset.tab;
         document.getElementById('tab-poems').classList.toggle('hidden', target !== 'poems');
         document.getElementById('tab-stories').classList.toggle('hidden', target !== 'stories');
+        const subTab = document.getElementById('tab-submissions');
+        if (subTab) subTab.classList.toggle('hidden', target !== 'submissions');
       });
     });
 
@@ -636,6 +682,48 @@
         openModal('delete-modal');
       }
     });
+
+    if (els.submissionsList) {
+      els.submissionsList.addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const sub = state.submissions.find((s) => s.id === btn.dataset.id);
+        if (!sub) return;
+        const action = btn.dataset.action;
+
+        if (action === 'preview-sub') {
+          openPreview({
+            badge: `Reader: ${sub.author_name} · ${sub.category}`,
+            title: sub.title,
+            description: `Submitted by ${sub.author_name} (${sub.author_email})`,
+            content: sub.content,
+            imageUrl: ''
+          });
+        }
+        if (action === 'publish-sub' || action === 'draft-sub') {
+          const poemStatus = action === 'publish-sub' ? 'published' : 'draft';
+          const { error: insErr } = await state.client.from('poems').insert([
+            {
+              title: sub.title,
+              category: sub.category,
+              description: `Submitted by ${sub.author_name}`,
+              content: sub.content,
+              status: poemStatus,
+              is_featured: false
+            }
+          ]);
+          if (insErr) return showToast(insErr.message, true);
+          await state.client.from('poem_submissions').update({ status: 'approved' }).eq('id', sub.id);
+          showToast(poemStatus === 'published' ? 'Approved & Published to site!' : 'Saved to Poems as Draft.');
+          await loadAllContent();
+        }
+        if (action === 'delete-sub') {
+          state.pendingDelete = { type: 'poem_submissions', id: sub.id, title: sub.title };
+          els.deleteMessage.textContent = `Delete submission "${sub.title}" permanently?`;
+          openModal('delete-modal');
+        }
+      });
+    }
 
     els.confirmDeleteBtn.addEventListener('click', executeDelete);
 
