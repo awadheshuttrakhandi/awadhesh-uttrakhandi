@@ -86,6 +86,7 @@
       <nav class="studio-tabs" aria-label="Content Sections">
         <button class="tab-btn active" data-tab="poems">Poems · कविताएँ</button>
         <button class="tab-btn" data-tab="stories">Stories · कहानियाँ</button>
+        <button class="tab-btn" data-tab="submissions">Submissions · पाठकों की कविताएँ <span id="sub-badge" class="badge hidden">0</span></button>
       </nav>
 
       <!-- ── POEMS TAB ── -->
@@ -139,6 +140,14 @@
         </div>
 
         <div id="stories-list" class="items-grid"></div>
+      </section>
+
+      <!-- ── SUBMISSIONS TAB ── -->
+      <section id="tab-submissions" class="tab-panel hidden">
+        <div class="panel-header">
+          <h2>Reader Submissions · पाठकों की कविताएँ</h2>
+        </div>
+        <div id="submissions-list" class="items-grid"></div>
       </section>
     </div>
   </div>
