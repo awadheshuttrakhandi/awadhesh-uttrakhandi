@@ -3,12 +3,32 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>अवधेश उत्तराखंडी · काव्य संग्रह</title>
+<title>Awadhesh Uttrakhandi · अवधेश उत्तराखंडी · काव्य संग्रह</title>
 <meta name="description" content="अवधेश उत्तराखंडी — हिमालय की गोद से एक कवि की कविताएँ, कहानियाँ और यादें। Cinematic Hindi poetry collection from the mountains of Uttarakhand.">
-<link rel="icon" type="image/png" sizes="32x32" href="https://iili.io/BTK6Nee.png">
-<link rel="icon" type="image/png" sizes="16x16" href="https://iili.io/BTK6Nee.png">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23d4a574'/%3E%3Cstop offset='50%25' stop-color='%23f4d399'/%3E%3Cstop offset='100%25' stop-color='%235cb88a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='20' fill='%23050810'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle' fill='url(%23g)' font-family='serif' font-weight='700'%3Eअ%3C/text%3E%3C/svg%3E">
+<link rel="canonical" href="https://awadheshuttrakhandi.github.io/awadhesh-uttrakhandi/">
+<meta property="og:site_name" content="Awadhesh Uttrakhandi">
+<meta property="og:title" content="Awadhesh Uttrakhandi · काव्य संग्रह">
+<meta property="og:description" content="अवधेश उत्तराखंडी — हिमालय की गोद से एक कवि की कविताएँ, कहानियाँ और यादें।">
+<meta property="og:url" content="https://awadheshuttrakhandi.github.io/awadhesh-uttrakhandi/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://iili.io/BTK6Nee.png">
+<link rel="icon" type="image/svg+xml" href="https://awadheshuttrakhandi.github.io/awadhesh-uttrakhandi/assets/images/logo.svg">
+<link rel="icon" type="image/png" sizes="48x48" href="https://iili.io/BTK6Nee.png">
 <link rel="apple-touch-icon" sizes="180x180" href="https://iili.io/BTK6Nee.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "Awadhesh Uttrakhandi",
+  "alternateName": "अवधेश उत्तराखंडी · काव्य संग्रह",
+  "url": "https://awadheshuttrakhandi.github.io/awadhesh-uttrakhandi/",
+  "publisher": {
+    "@type": "Person",
+    "name": "Awadhesh Uttrakhandi",
+    "logo": "https://awadheshuttrakhandi.github.io/awadhesh-uttrakhandi/assets/images/logo.svg"
+  }
+}
+</script>
 <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%E0%A4%85%E0%A4%B5%E0%A4%A7%E0%A5%87%E0%A4%B6%20%E0%A4%89%E0%A4%A4%E0%A5%8D%E0%A4%A4%E0%A4%B0%E0%A4%BE%E0%A4%96%E0%A4%82%E0%A4%A1%E0%A5%80%22%2C%22short_name%22%3A%22%E0%A4%95%E0%A4%BE%E0%A4%B5%E0%A5%8D%E0%A4%AF%20%E0%A4%B8%E0%A4%82%E0%A4%97%E0%A5%8D%E0%A4%B0%E0%A4%B9%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22https%3A%2F%2Fiili.io%2FBTK6Nee.png%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%2C%22theme_color%22%3A%22%23d4a574%22%2C%22background_color%22%3A%22%23050810%22%7D">
 <meta name="theme-color" content="#d4a574">
 <meta name="msapplication-TileColor" content="#050810">
@@ -1299,14 +1319,18 @@ footer {
       <a href="#about" class="nav-link">About</a>
       <a href="https://www.youtube.com/@awadheshuttrakhandi" target="_blank" class="nav-link">YouTube</a>
     </div>
-    <a href="#poems" class="nav-cta liquid-glass">पढ़ना शुरू करें</a>
+    <div class="nav-right" style="display:flex;align-items:center;gap:10px;">
+      <a href="#poems" class="nav-cta liquid-glass">पढ़ना शुरू करें</a>
+      <button id="nav-auth-btn" class="nav-cta liquid-glass" type="button" style="cursor:pointer;border:1px solid rgba(212,165,116,0.45);color:#f4d399;">✦ Sign In</button>
+      <button id="nav-logout-btn" class="nav-cta liquid-glass" type="button" style="display:none;cursor:pointer;font-size:0.78rem;padding:8px 14px;">Logout</button>
+    </div>
   </nav>
 
   <div class="hero-body">
     <div class="hero-eyebrow animate-fade-rise">A Cinematic Poetry Collection</div>
     <h1 class="hero-h1 animate-fade-rise-d1">
-      <em class="em">हिमालय</em> की गोद मैं,<br>
-      <em class="em">दिल</em> से कविताएँ।
+      <em class="em">हिमालय</em> की गोद से,<br>
+      <em class="em">दिल</em> की कविताएँ।
     </h1>
     <div class="hero-h1-en animate-fade-rise-d2">Awadhesh Uttrakhandi</div>
     <div class="hero-divider animate-fade-rise-d2"></div>
@@ -1985,6 +2009,33 @@ document.addEventListener('contextmenu', function(e) {
   // e.preventDefault();
 });
 </script>
+<!-- ══════════════ AUTH MODAL (TOP-RIGHT LOGIN) ══════════════ -->
+<div id="auth-modal-ov" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(4,6,12,0.82);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px;">
+  <div style="width:100%;max-width:400px;background:#0b0f1c;border:1px solid rgba(212,165,116,0.38);border-radius:16px;padding:30px 26px;box-shadow:0 24px 60px rgba(0,0,0,0.75);color:#f5efe6;font-family:'Inter',sans-serif;position:relative;">
+    <button id="auth-modal-close" type="button" aria-label="Close" style="position:absolute;top:14px;right:16px;background:transparent;border:none;color:#a69d90;font-size:1.2rem;cursor:pointer;">✕</button>
+    <div style="text-align:center;margin-bottom:20px;">
+      <div style="color:#d4a574;font-size:1.4rem;margin-bottom:4px;">✦</div>
+      <h3 id="auth-modal-title" style="font-family:'Instrument Serif',serif;font-size:1.75rem;font-weight:400;margin:0;color:#f4d399;">Member & Studio Sign In</h3>
+      <p id="auth-modal-sub" style="font-size:0.82rem;color:#a69d90;margin-top:4px;">Sign in with your email & password</p>
+    </div>
+    <form id="site-auth-form" style="display:flex;flex-direction:column;gap:14px;">
+      <div style="display:flex;flex-direction:column;gap:5px;">
+        <label for="site-auth-email" style="font-size:0.78rem;color:#a69d90;">Email</label>
+        <input id="site-auth-email" type="email" required placeholder="you@example.com" style="background:#050810;border:1px solid rgba(212,165,116,0.28);border-radius:8px;padding:10px 12px;color:#fff;font-size:0.9rem;outline:none;">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:5px;">
+        <label for="site-auth-password" style="font-size:0.78rem;color:#a69d90;">Password</label>
+        <input id="site-auth-password" type="password" required placeholder="••••••••" style="background:#050810;border:1px solid rgba(212,165,116,0.28);border-radius:8px;padding:10px 12px;color:#fff;font-size:0.9rem;outline:none;">
+      </div>
+      <p id="site-auth-msg" style="display:none;font-size:0.82rem;margin:0;"></p>
+      <button id="site-auth-submit" type="submit" style="background:linear-gradient(135deg,#d4a574,#b88452);color:#050810;border:none;border-radius:8px;padding:11px 16px;font-weight:600;font-size:0.92rem;cursor:pointer;">Sign In</button>
+    </form>
+    <div style="text-align:center;margin-top:14px;font-size:0.8rem;color:#a69d90;">
+      <button id="site-auth-toggle" type="button" style="background:transparent;border:none;color:#d4a574;cursor:pointer;text-decoration:underline;font-size:0.8rem;">New visitor? Create an account</button>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/js/supabase-config.js"></script>
 <script src="assets/js/poems.js"></script>
