@@ -1321,6 +1321,7 @@ footer {
     </div>
     <div class="nav-right" style="display:flex;align-items:center;gap:10px;">
       <a href="#poems" class="nav-cta liquid-glass">पढ़ना शुरू करें</a>
+      <button id="nav-share-btn" class="nav-cta liquid-glass" type="button" style="display:none;cursor:pointer;border:1px solid rgba(92,184,138,0.5);color:#9ce8c0;">✍ Share Poem</button>
       <button id="nav-auth-btn" class="nav-cta liquid-glass" type="button" style="cursor:pointer;border:1px solid rgba(212,165,116,0.45);color:#f4d399;">✦ Sign In</button>
       <button id="nav-logout-btn" class="nav-cta liquid-glass" type="button" style="display:none;cursor:pointer;font-size:0.78rem;padding:8px 14px;">Logout</button>
     </div>
@@ -2009,6 +2010,47 @@ document.addEventListener('contextmenu', function(e) {
   // e.preventDefault();
 });
 </script>
+<!-- ══════════════ VISITOR SHARE POEM MODAL ══════════════ -->
+<div id="share-modal-ov" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(4,6,12,0.84);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px;">
+  <div style="width:100%;max-width:540px;background:#0b0f1c;border:1px solid rgba(212,165,116,0.4);border-radius:16px;padding:28px 24px;box-shadow:0 24px 60px rgba(0,0,0,0.75);color:#f5efe6;font-family:'Inter',sans-serif;position:relative;max-height:92vh;overflow-y:auto;">
+    <button id="share-modal-close" type="button" aria-label="Close" style="position:absolute;top:14px;right:16px;background:transparent;border:none;color:#a69d90;font-size:1.2rem;cursor:pointer;">✕</button>
+    <div style="margin-bottom:18px;">
+      <div style="color:#d4a574;font-size:0.78rem;letter-spacing:0.16em;text-transform:uppercase;">READER CONTRIBUTION</div>
+      <h3 style="font-family:'Instrument Serif',serif;font-size:1.85rem;font-weight:400;margin:4px 0 0;color:#f4d399;">Share Your Poem · अपनी कविता भेजें</h3>
+      <p style="font-size:0.82rem;color:#a69d90;margin-top:4px;">आपकी कविता सीधे अवधेश उत्तराखंडी जी के पास भेजी जाएगी।</p>
+    </div>
+    <form id="visitor-poem-form" style="display:flex;flex-direction:column;gap:12px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <label for="vp-author" style="font-size:0.76rem;color:#a69d90;">Your Name *</label>
+          <input id="vp-author" type="text" required placeholder="आपका नाम" style="background:#050810;border:1px solid rgba(212,165,116,0.28);border-radius:8px;padding:9px 11px;color:#fff;font-size:0.9rem;">
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <label for="vp-category" style="font-size:0.76rem;color:#a69d90;">Category *</label>
+          <select id="vp-category" required style="background:#050810;border:1px solid rgba(212,165,116,0.28);border-radius:8px;padding:9px 11px;color:#fff;font-size:0.9rem;">
+            <option value="प्रेम">प्रेम</option>
+            <option value="पहाड़">पहाड़</option>
+            <option value="भक्ति">भक्ति</option>
+            <option value="देश">देश</option>
+            <option value="यादें">यादें</option>
+            <option value="जीवन">जीवन</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <label for="vp-title" style="font-size:0.76rem;color:#a69d90;">Poem Title *</label>
+        <input id="vp-title" type="text" required placeholder="कविता का शीर्षक" style="background:#050810;border:1px solid rgba(212,165,116,0.28);border-radius:8px;padding:9px 11px;color:#fff;font-size:0.9rem;">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <label for="vp-content" style="font-size:0.76rem;color:#a69d90;">Poem Content *</label>
+        <textarea id="vp-content" rows="7" required placeholder="यहाँ अपनी कविता लिखें…" style="background:#050810;border:1px solid rgba(212,165,116,0.28);border-radius:8px;padding:10px 12px;color:#fff;font-family:'Noto Serif Devanagari',serif;font-size:0.95rem;line-height:1.75;resize:vertical;"></textarea>
+      </div>
+      <p id="vp-msg" style="display:none;font-size:0.84rem;margin:0;"></p>
+      <button id="vp-submit" type="submit" style="background:linear-gradient(135deg,#d4a574,#b88452);color:#050810;border:none;border-radius:8px;padding:11px 16px;font-weight:600;font-size:0.92rem;cursor:pointer;">✦ Send Poem to Awadhesh</button>
+    </form>
+  </div>
+</div>
+
 <!-- ══════════════ AUTH MODAL (TOP-RIGHT LOGIN) ══════════════ -->
 <div id="auth-modal-ov" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(4,6,12,0.82);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px;">
   <div style="width:100%;max-width:400px;background:#0b0f1c;border:1px solid rgba(212,165,116,0.38);border-radius:16px;padding:30px 26px;box-shadow:0 24px 60px rgba(0,0,0,0.75);color:#f5efe6;font-family:'Inter',sans-serif;position:relative;">
