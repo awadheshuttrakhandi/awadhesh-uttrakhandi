@@ -9,9 +9,9 @@
   const YT_CONFIG = {
     handle: '@Awadheshuttrakhandi',
     channelUrl: 'https://www.youtube.com/@Awadheshuttrakhandi',
-    // Optional: Add your YouTube Data API v3 key & Channel ID for live real-time counts
+    channelId: 'UC7R8gAkxlZMIZ6nnqKXsvrw',
+    // Paste your free YouTube Data API v3 key below for live Subscribers, Total Views, Likes & Comments:
     apiKey: '',
-    channelId: '',
     fallbackProfile: {
       name: 'Awadhesh Uttrakhandi',
       handle: '@Awadheshuttrakhandi',
@@ -209,6 +209,32 @@
     return { profile, videos };
   }
 
+  async function fetchLiveVideosViaRSS() {
+    const rssUrl = `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(YT_CONFIG.channelId)}`;
+    const bridgeUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(rssUrl)}`;
+    const res = await fetch(bridgeUrl);
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (data.status !== 'ok' || !Array.isArray(data.items) || data.items.length === 0) return null;
+
+    return data.items.map((item) => {
+      const vidMatch = (item.guid || item.link || '').match(/([a-zA-Z0-9_-]{11})$/);
+      const videoId = vidMatch ? vidMatch[1] : '';
+      return {
+        id: videoId || item.guid,
+        videoId,
+        type: 'YouTube Video',
+        title: item.title,
+        description: (item.description || '').replace(/<[^>]+>/g, '').slice(0, 140),
+        thumbnail: item.thumbnail || (videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : ''),
+        publishedAt: item.pubDate ? new Date(item.pubDate).toLocaleDateString('hi-IN') : 'Recent',
+        views: 'Live on YT',
+        likes: '♥',
+        comments: '💬'
+      };
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', async () => {
     let allVideos = YT_CONFIG.fallbackVideos;
     renderProfile(YT_CONFIG.fallbackProfile);
@@ -220,9 +246,15 @@
         renderProfile(live.profile);
         allVideos = live.videos;
         renderVideos(allVideos);
+      } else {
+        const rssVideos = await fetchLiveVideosViaRSS();
+        if (rssVideos && rssVideos.length > 0) {
+          allVideos = rssVideos;
+          renderVideos(allVideos);
+        }
       }
     } catch (err) {
-      console.warn('YouTube live API skipped:', err);
+      console.warn('YouTube live fetch skipped:', err);
     }
 
     const searchInp = document.getElementById('yt-search');
