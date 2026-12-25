@@ -286,6 +286,7 @@
 
   function initTopRightAuth() {
     const authBtn = document.getElementById('nav-auth-btn');
+    const shareBtn = document.getElementById('nav-share-btn');
     const logoutBtn = document.getElementById('nav-logout-btn');
     const modalOv = document.getElementById('auth-modal-ov');
     const closeBtn = document.getElementById('auth-modal-close');
@@ -296,9 +297,20 @@
     const submitBtn = document.getElementById('site-auth-submit');
     const toggleBtn = document.getElementById('site-auth-toggle');
     const titleEl = document.getElementById('auth-modal-title');
+
+    const shareOv = document.getElementById('share-modal-ov');
+    const shareClose = document.getElementById('share-modal-close');
+    const vpForm = document.getElementById('visitor-poem-form');
+    const vpAuthor = document.getElementById('vp-author');
+    const vpCategory = document.getElementById('vp-category');
+    const vpTitle = document.getElementById('vp-title');
+    const vpContent = document.getElementById('vp-content');
+    const vpMsg = document.getElementById('vp-msg');
+    const vpSubmit = document.getElementById('vp-submit');
     if (!authBtn || !modalOv || !form) return;
 
     let isSignUp = false;
+    let currentUser = null;
     const client = global.SUPABASE_CONFIG && global.SUPABASE_CONFIG.getClient();
 
     function openAuthModal() {
@@ -308,11 +320,24 @@
     function closeAuthModal() {
       modalOv.style.display = 'none';
     }
+    function openShareModal() {
+      if (!shareOv) return;
+      if (vpMsg) vpMsg.style.display = 'none';
+      if (vpAuthor && currentUser && !vpAuthor.value) {
+        vpAuthor.value = (currentUser.email || '').split('@')[0];
+      }
+      shareOv.style.display = 'flex';
+    }
+    function closeShareModal() {
+      if (shareOv) shareOv.style.display = 'none';
+    }
 
     function updateNavForUser(user) {
+      currentUser = user;
       if (!user) {
         authBtn.textContent = '✦ Sign In';
         authBtn.onclick = openAuthModal;
+        if (shareBtn) shareBtn.style.display = 'none';
         if (logoutBtn) logoutBtn.style.display = 'none';
         return;
       }
@@ -327,9 +352,56 @@
         authBtn.textContent = `✦ ${shortName}`;
         authBtn.onclick = null;
       }
+      if (shareBtn) {
+        shareBtn.style.display = 'inline-flex';
+        shareBtn.onclick = openShareModal;
+      }
       if (logoutBtn) {
         logoutBtn.style.display = 'inline-flex';
       }
+    }
+
+    if (shareClose) shareClose.addEventListener('click', closeShareModal);
+    if (shareOv) {
+      shareOv.addEventListener('click', (e) => {
+        if (e.target === shareOv) closeShareModal();
+      });
+    }
+
+    if (vpForm) {
+      vpForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!client || !currentUser) return;
+        vpMsg.style.display = 'none';
+        vpSubmit.disabled = true;
+        vpSubmit.textContent = 'Sending…';
+
+        const { error } = await client.from('poem_submissions').insert([
+          {
+            author_name: vpAuthor.value.trim(),
+            author_email: currentUser.email,
+            title: vpTitle.value.trim(),
+            category: vpCategory.value,
+            content: vpContent.value.trim(),
+            status: 'pending'
+          }
+        ]);
+
+        vpSubmit.disabled = false;
+        vpSubmit.textContent = '✦ Send Poem to Awadhesh';
+
+        if (error) {
+          vpMsg.textContent = error.message;
+          vpMsg.style.color = '#ffb4b4';
+          vpMsg.style.display = 'block';
+          return;
+        }
+
+        vpForm.reset();
+        vpMsg.textContent = 'धन्यवाद! आपकी कविता सफलतापूर्वक भेज दी गई है।';
+        vpMsg.style.color = '#6ec492';
+        vpMsg.style.display = 'block';
+      });
     }
 
     authBtn.onclick = openAuthModal;
