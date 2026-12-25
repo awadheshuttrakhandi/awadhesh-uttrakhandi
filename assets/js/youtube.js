@@ -17,9 +17,9 @@
       handle: '@Awadheshuttrakhandi',
       description: 'हिमालय की गोद से कविताएँ, पहाड़ी लोक-भावना, भक्ति और जीवन से जुड़े काव्य पाठ।',
       avatar: 'https://iili.io/Bd7T7J2.png',
-      subscribers: '1.2K+',
-      videoCount: '24',
-      totalViews: '45K+'
+      subscribers: '76',
+      videoCount: '46',
+      totalViews: '12,441'
     },
     fallbackVideos: [
       {
