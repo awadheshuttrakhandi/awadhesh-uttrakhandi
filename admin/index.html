@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Awadhesh Uttrakhandi – Poetry Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&family=Noto+Serif+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Config Warning Banner (shown only if Supabase keys are not set) -->
+  <div id="config-warning" class="config-warning hidden">
+    <span>Supabase is not configured yet. Please update <code>assets/js/supabase-config.js</code> with your Project URL and Anon Key.</span>
+  </div>
+
+  <!-- ══════════════ LOGIN VIEW ══════════════ -->
+  <main id="login-view" class="login-view">
+    <div class="login-card">
+      <div class="brand-emblem">✦</div>
+      <p class="brand-eyebrow">LITERARY CMS</p>
+      <h1 class="brand-title">Awadhesh Uttrakhandi</h1>
+      <p class="brand-subtitle">Poetry Studio</p>
+
+      <form id="login-form" class="login-form" autocomplete="on">
+        <div class="field">
+          <label for="login-email">Administrator Email</label>
+          <input type="email" id="login-email" required placeholder="admin@example.com" autocomplete="email" />
+        </div>
+        <div class="field">
+          <label for="login-password">Password</label>
+          <input type="password" id="login-password" required placeholder="••••••••" autocomplete="current-password" />
+        </div>
+        <p id="login-error" class="form-error hidden"></p>
+        <button type="submit" id="login-btn" class="btn btn-gold btn-full">Sign In to Studio</button>
+      </form>
+
+      <a href="../index.html" class="back-link">← Return to Public Website</a>
+    </div>
+  </main>
+
+  <!-- ══════════════ DASHBOARD VIEW ══════════════ -->
+  <div id="dashboard-view" class="dashboard-view hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="brand-emblem small">✦</span>
+        <div>
+          <h1 class="topbar-title">Awadhesh Uttrakhandi</h1>
+          <p class="topbar-sub">Poetry Studio · Admin CMS</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span id="admin-email-badge" class="admin-badge"></span>
+        <button id="export-backup-btn" class="btn btn-outline btn-sm" title="Download JSON backup of all poems & stories">⬇ Backup</button>
+        <a href="../index.html" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">View Site ↗</a>
+        <button id="logout-btn" class="btn btn-outline btn-sm">Logout</button>
+      </div>
+    </header>
+
+    <div class="studio-container">
+      <!-- Stats Grid -->
+      <section class="stats-grid" aria-label="Dashboard Statistics">
+        <div class="stat-card">
+          <span class="stat-label">Total Poems</span>
+          <strong id="stat-total-poems" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Published Poems</span>
+          <strong id="stat-published-poems" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Draft Poems</span>
+          <strong id="stat-draft-poems" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Total Stories</span>
+          <strong id="stat-total-stories" class="stat-value">0</strong>
+        </div>
+      </section>
+
+      <!-- Navigation Tabs -->
+      <nav class="studio-tabs" aria-label="Content Sections">
+        <button class="tab-btn active" data-tab="poems">Poems · कविताएँ</button>
+        <button class="tab-btn" data-tab="stories">Stories · कहानियाँ</button>
+      </nav>
+
+      <!-- ── POEMS TAB ── -->
+      <section id="tab-poems" class="tab-panel active">
+        <div class="panel-header">
+          <h2>Manage Poems</h2>
+          <button id="new-poem-btn" class="btn btn-gold">+ New Poem</button>
+        </div>
+
+        <div class="toolbar">
+          <input type="search" id="poem-search" class="search-input" placeholder="Search poems by title or content…" />
+          <select id="poem-cat-filter" class="select-input">
+            <option value="all">All Categories</option>
+            <option value="प्रेम">प्रेम</option>
+            <option value="पहाड़">पहाड़</option>
+            <option value="भक्ति">भक्ति</option>
+            <option value="देश">देश</option>
+            <option value="यादें">यादें</option>
+            <option value="जीवन">जीवन</option>
+          </select>
+          <select id="poem-status-filter" class="select-input">
+            <option value="all">All Statuses</option>
+            <option value="published">Published</option>
+            <option value="draft">Draft</option>
+          </select>
+          <select id="poem-sort" class="select-input">
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+            <option value="title">Title A–Z</option>
+            <option value="featured">Featured First</option>
+          </select>
+        </div>
+
+        <div id="poems-list" class="items-grid"></div>
+      </section>
+
+      <!-- ── STORIES TAB ── -->
+      <section id="tab-stories" class="tab-panel hidden">
+        <div class="panel-header">
+          <h2>Manage Stories</h2>
+          <button id="new-story-btn" class="btn btn-gold">+ New Story</button>
+        </div>
+
+        <div class="toolbar">
+          <input type="search" id="story-search" class="search-input" placeholder="Search stories by title or content…" />
+          <select id="story-status-filter" class="select-input">
+            <option value="all">All Statuses</option>
+            <option value="published">Published</option>
+            <option value="draft">Draft</option>
+          </select>
+        </div>
+
+        <div id="stories-list" class="items-grid"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ══════════════ POEM EDITOR MODAL ══════════════ -->
+  <div id="poem-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="poem-modal-title">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <h3 id="poem-modal-title">Create New Poem</h3>
+        <button class="modal-close" data-close="poem-modal" aria-label="Close">✕</button>
+      </div>
+      <form id="poem-form" class="editor-form">
+        <input type="hidden" id="poem-id" />
+        <div class="form-row">
+          <div class="field">
+            <label for="poem-title">Poem Title *</label>
+            <input type="text" id="poem-title" required placeholder="e.g. पहाड़ की पहाड़ियात" />
+          </div>
+          <div class="field">
+            <label for="poem-category">Category *</label>
+            <select id="poem-category" required>
+              <option value="प्रेम">प्रेम</option>
+              <option value="पहाड़">पहाड़</option>
+              <option value="भक्ति">भक्ति</option>
+              <option value="देश">देश</option>
+              <option value="यादें">यादें</option>
+              <option value="जीवन">जीवन</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="poem-description">Short Description</label>
+          <input type="text" id="poem-description" placeholder="Brief summary or opening thought…" />
+        </div>
+
+        <div class="field">
+          <div class="editor-label-row">
+            <label for="poem-content">Poem Content *</label>
+            <div class="typing-lang-switch" data-target="poem-content">
+              <span class="lang-hint">Typing Mode:</span>
+              <button type="button" class="lang-pill" data-mode="en">English</button>
+              <button type="button" class="lang-pill active" data-mode="hi">हिन्दी (Hinglish → हिंदी)</button>
+            </div>
+            <span id="poem-stats" class="editor-stats">0 words · 0 chars · 0 lines · 0 stanzas · ~1 min</span>
+          </div>
+          <div class="word-toolbar" data-target="poem-content" data-stats="poem-stats"></div>
+          <div class="hindi-suggestions hidden" data-for="poem-content"></div>
+          <div class="find-replace-bar hidden" data-for="poem-content">
+            <input type="text" class="fr-find" placeholder="Find…" />
+            <input type="text" class="fr-replace" placeholder="Replace with…" />
+            <button type="button" class="tb-btn fr-go">Replace All</button>
+            <button type="button" class="tb-btn fr-close">✕</button>
+          </div>
+          <textarea id="poem-content" class="word-editor" rows="11" required placeholder="यहाँ अपनी कविता लिखें… (Type in Hindi, English, or any language)"></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="poem-image">Featured Image URL (Optional)</label>
+            <input type="url" id="poem-image" placeholder="https://example.com/image.jpg" />
+            <img id="poem-image-preview" class="editor-img-preview hidden" alt="Cover preview" />
+          </div>
+          <div class="field">
+            <label for="poem-status">Status</label>
+            <select id="poem-status">
+              <option value="draft">Draft</option>
+              <option value="published">Published</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="checkbox-field">
+          <input type="checkbox" id="poem-featured" />
+          <span>Mark as Featured Poem on Homepage</span>
+        </label>
+
+        <div class="modal-actions">
+          <button type="button" id="preview-poem-btn" class="btn btn-outline">Preview</button>
+          <div class="spacer"></div>
+          <button type="button" class="btn btn-ghost" data-close="poem-modal">Cancel</button>
+          <button type="submit" id="save-poem-btn" class="btn btn-gold">Save Poem</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ══════════════ STORY EDITOR MODAL ══════════════ -->
+  <div id="story-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="story-modal-title">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <h3 id="story-modal-title">Create New Story</h3>
+        <button class="modal-close" data-close="story-modal" aria-label="Close">✕</button>
+      </div>
+      <form id="story-form" class="editor-form">
+        <input type="hidden" id="story-id" />
+        <div class="form-row">
+          <div class="field">
+            <label for="story-title">Story Title *</label>
+            <input type="text" id="story-title" required placeholder="e.g. धुँधला सा सवेरा" />
+          </div>
+          <div class="field">
+            <label for="story-status">Status</label>
+            <select id="story-status">
+              <option value="draft">Draft</option>
+              <option value="published">Published</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="story-description">Short Description</label>
+          <input type="text" id="story-description" placeholder="Brief excerpt for the story card…" />
+        </div>
+
+        <div class="field">
+          <div class="editor-label-row">
+            <label for="story-content">Story Content *</label>
+            <div class="typing-lang-switch" data-target="story-content">
+              <span class="lang-hint">Typing Mode:</span>
+              <button type="button" class="lang-pill" data-mode="en">English</button>
+              <button type="button" class="lang-pill active" data-mode="hi">हिन्दी (Hinglish → हिंदी)</button>
+            </div>
+            <span id="story-stats" class="editor-stats">0 words · 0 chars · 0 lines · 0 stanzas · ~1 min</span>
+          </div>
+          <div class="word-toolbar" data-target="story-content" data-stats="story-stats"></div>
+          <div class="hindi-suggestions hidden" data-for="story-content"></div>
+          <div class="find-replace-bar hidden" data-for="story-content">
+            <input type="text" class="fr-find" placeholder="Find…" />
+            <input type="text" class="fr-replace" placeholder="Replace with…" />
+            <button type="button" class="tb-btn fr-go">Replace All</button>
+            <button type="button" class="tb-btn fr-close">✕</button>
+          </div>
+          <textarea id="story-content" class="word-editor" rows="11" required placeholder="यहाँ अपनी कहानी लिखें… (Type in Hindi, English, or any language)"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="story-image">Featured Image URL (Optional)</label>
+          <input type="url" id="story-image" placeholder="https://example.com/cover.jpg" />
+          <img id="story-image-preview" class="editor-img-preview hidden" alt="Story cover preview" />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="preview-story-btn" class="btn btn-outline">Preview</button>
+          <div class="spacer"></div>
+          <button type="button" class="btn btn-ghost" data-close="story-modal">Cancel</button>
+          <button type="submit" id="save-story-btn" class="btn btn-gold">Save Story</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ══════════════ PREVIEW MODAL ══════════════ -->
+  <div id="preview-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="preview-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span id="preview-badge" class="badge">Preview</span>
+        <button class="modal-close" data-close="preview-modal" aria-label="Close">✕</button>
+      </div>
+      <div class="preview-body">
+        <img id="preview-img" class="preview-img hidden" alt="Preview cover" />
+        <h3 id="preview-title" class="preview-title"></h3>
+        <p id="preview-desc" class="preview-desc"></p>
+        <div id="preview-content" class="preview-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════ DELETE CONFIRMATION MODAL ══════════════ -->
+  <div id="delete-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-head">
+        <h3 id="delete-title">Confirm Deletion</h3>
+        <button class="modal-close" data-close="delete-modal" aria-label="Close">✕</button>
+      </div>
+      <p id="delete-message" class="delete-msg">Are you sure you want to permanently delete this item?</p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-close="delete-modal">Cancel</button>
+        <button type="button" id="confirm-delete-btn" class="btn btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../assets/js/supabase-config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
