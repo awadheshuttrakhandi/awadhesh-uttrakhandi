@@ -477,8 +477,316 @@
     }
   }
 
+  // ── PERSISTENT STATS, COMMENTS, AUDIO RECITATION, MOUNTAIN AMBIENCE & DIRECT SHARE ──
+  const remoteStatsMap = {};
+
+  async function loadPoemStats() {
+    const client = global.SUPABASE_CONFIG && global.SUPABASE_CONFIG.getClient();
+    if (!client) return;
+    try {
+      const { data, error } = await client.from('poem_stats').select('poem_key, views, likes, dislikes');
+      if (error || !Array.isArray(data)) return;
+      data.forEach((row) => {
+        remoteStatsMap[row.poem_key] = row;
+        const lcEl = document.getElementById(`lc-${row.poem_key}`);
+        const dcEl = document.getElementById(`dc-${row.poem_key}`);
+        if (lcEl && row.likes > 0) lcEl.textContent = row.likes;
+        if (dcEl && row.dislikes > 0) dcEl.textContent = row.dislikes;
+      });
+    } catch (e) {
+      console.warn('Stats load skipped:', e);
+    }
+  }
+
+  async function incrementMetric(poemKey, field) {
+    const client = global.SUPABASE_CONFIG && global.SUPABASE_CONFIG.getClient();
+    if (!client || !poemKey) return null;
+    try {
+      const { data, error } = await client.rpc('increment_poem_metric', { p_key: poemKey, p_field: field });
+      if (!error && data) {
+        remoteStatsMap[poemKey] = data;
+        return data;
+      }
+    } catch (e) {
+      console.warn('Metric rpc skipped:', e);
+    }
+    return null;
+  }
+
+  async function loadModalComments(poemKey) {
+    const listEl = document.getElementById('m-comments-list');
+    if (!listEl) return;
+    const client = global.SUPABASE_CONFIG && global.SUPABASE_CONFIG.getClient();
+    if (!client) {
+      listEl.innerHTML = '<div style="font-size:0.82rem;color:#a69d90;">Comments available when connected to Supabase.</div>';
+      return;
+    }
+    listEl.innerHTML = '<div style="font-size:0.82rem;color:#a69d90;">Loading comments…</div>';
+    const { data, error } = await client
+      .from('poem_comments')
+      .select('id, author_name, comment, created_at')
+      .eq('poem_key', poemKey)
+      .order('created_at', { ascending: false })
+      .limit(30);
+
+    if (error || !data || data.length === 0) {
+      listEl.innerHTML = '<div style="font-size:0.82rem;color:#a69d90;">अभी कोई टिप्पणी नहीं है — पहली टिप्पणी आप लिखें!</div>';
+      return;
+    }
+
+    listEl.innerHTML = data
+      .map(
+        (c) => `
+        <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(212,165,116,0.14);border-radius:8px;padding:8px 12px;">
+          <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:#d4a574;margin-bottom:3px;">
+            <strong>${escapeHtml(c.author_name)}</strong>
+            <span style="color:#8a8275;">${new Date(c.created_at).toLocaleDateString('hi-IN')}</span>
+          </div>
+          <div style="font-size:0.86rem;color:#f5efe6;">${escapeHtml(c.comment)}</div>
+        </div>
+      `
+      )
+      .join('');
+  }
+
+  function initReaderEnhancements() {
+    let activePoemKey = null;
+    let isSpeaking = false;
+    let audioCtx = null;
+    let ambienceNodes = null;
+
+    const listenBtn = document.getElementById('m-listen-btn');
+    const ambBtn = document.getElementById('m-ambience-btn');
+    const fontDec = document.getElementById('m-font-dec');
+    const fontInc = document.getElementById('m-font-inc');
+    const waShare = document.getElementById('m-wa-share');
+    const copyLink = document.getElementById('m-copy-link');
+    const viewsBadge = document.getElementById('m-views-badge');
+    const txtEl = document.getElementById('m-txt');
+    const commentForm = document.getElementById('m-comment-form');
+    const mcName = document.getElementById('mc-name');
+    const mcText = document.getElementById('mc-text');
+
+    function stopSpeech() {
+      if (global.speechSynthesis) global.speechSynthesis.cancel();
+      isSpeaking = false;
+      if (listenBtn) listenBtn.textContent = '🎙️ कविता सुनें';
+    }
+
+    function stopAmbience() {
+      if (ambienceNodes) {
+        try {
+          ambienceNodes.oscs.forEach((o) => o.stop());
+          ambienceNodes.ctx.close();
+        } catch {}
+        ambienceNodes = null;
+      }
+      if (ambBtn) ambBtn.textContent = '🏔️ पहाड़ी ध्वनि';
+    }
+
+    // Wrap openMod & closeMod to sync views, comments, and stop audio on close
+    if (typeof global.openMod === 'function') {
+      const origOpen = global.openMod;
+      global.openMod = function (id) {
+        origOpen(id);
+        activePoemKey = id;
+        stopSpeech();
+
+        // Update URL hash/query cleanly without reload
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.set('poem', id);
+          window.history.replaceState({}, '', url.toString());
+        } catch {}
+
+        // Update real stats & increment view
+        const st = remoteStatsMap[id];
+        if (viewsBadge) viewsBadge.textContent = `👁 ${(st ? st.views : 0) + 1} views`;
+        if (st) {
+          const mLc = document.getElementById('m-lc');
+          const mDc = document.getElementById('m-dc');
+          if (mLc && st.likes > 0) mLc.textContent = st.likes;
+          if (mDc && st.dislikes > 0) mDc.textContent = st.dislikes;
+        }
+        incrementMetric(id, 'views').then((updated) => {
+          if (updated && viewsBadge && activePoemKey === id) {
+            viewsBadge.textContent = `👁 ${updated.views} views`;
+          }
+        });
+        loadModalComments(id);
+      };
+    }
+
+    if (typeof global.closeMod === 'function') {
+      const origClose = global.closeMod;
+      global.closeMod = function () {
+        stopSpeech();
+        stopAmbience();
+        origClose();
+      };
+    }
+
+    // Hook likes to persist in Supabase
+    if (typeof global.cL === 'function') {
+      const origCL = global.cL;
+      global.cL = function (id) {
+        origCL(id);
+        incrementMetric(id, 'likes').then((updated) => {
+          if (updated) {
+            const lcEl = document.getElementById(`lc-${id}`);
+            const mLc = document.getElementById('m-lc');
+            if (lcEl) lcEl.textContent = updated.likes;
+            if (mLc && activePoemKey === id) mLc.textContent = updated.likes;
+          }
+        });
+      };
+    }
+    if (typeof global.cD === 'function') {
+      const origCD = global.cD;
+      global.cD = function (id) {
+        origCD(id);
+        incrementMetric(id, 'dislikes').then((updated) => {
+          if (updated) {
+            const dcEl = document.getElementById(`dc-${id}`);
+            const mDc = document.getElementById('m-dc');
+            if (dcEl) dcEl.textContent = updated.dislikes;
+            if (mDc && activePoemKey === id) mDc.textContent = updated.dislikes;
+          }
+        });
+      };
+    }
+
+    // Hindi Voice Recitation (Web Speech API)
+    if (listenBtn) {
+      listenBtn.addEventListener('click', () => {
+        if (!global.speechSynthesis) {
+          alert('Your browser does not support voice recitation.');
+          return;
+        }
+        if (isSpeaking) {
+          stopSpeech();
+          return;
+        }
+        const title = document.getElementById('m-title')?.textContent || '';
+        const body = txtEl?.textContent || '';
+        const utter = new SpeechSynthesisUtterance(`${title}. ${body}`);
+        utter.lang = 'hi-IN';
+        utter.rate = 0.88;
+        utter.onend = stopSpeech;
+        utter.onerror = stopSpeech;
+        isSpeaking = true;
+        listenBtn.textContent = '⏹ रोकें (Stop)';
+        global.speechSynthesis.speak(utter);
+      });
+    }
+
+    // Soft Himalayan Ambient Drone (Web Audio API — zero broken external audio links)
+    if (ambBtn) {
+      ambBtn.addEventListener('click', () => {
+        if (ambienceNodes) {
+          stopAmbience();
+          return;
+        }
+        try {
+          const Ctx = global.AudioContext || global.webkitAudioContext;
+          audioCtx = new Ctx();
+          const master = audioCtx.createGain();
+          master.gain.value = 0.04;
+          master.connect(audioCtx.destination);
+          const freqs = [146.83, 220.0, 293.66]; // D3, A3, D4 calm Himalayan tanpura chord
+          const oscs = freqs.map((f) => {
+            const osc = audioCtx.createOscillator();
+            osc.type = 'sine';
+            osc.frequency.value = f;
+            osc.connect(master);
+            osc.start();
+            return osc;
+          });
+          ambienceNodes = { ctx: audioCtx, oscs };
+          ambBtn.textContent = '🔇 ध्वनि बंद';
+        } catch {}
+      });
+    }
+
+    // Reader Font Size
+    if (fontDec && txtEl) {
+      fontDec.addEventListener('click', () => {
+        const cur = parseFloat(getComputedStyle(txtEl).fontSize) || 18;
+        txtEl.style.fontSize = `${Math.max(14, cur - 2)}px`;
+      });
+    }
+    if (fontInc && txtEl) {
+      fontInc.addEventListener('click', () => {
+        const cur = parseFloat(getComputedStyle(txtEl).fontSize) || 18;
+        txtEl.style.fontSize = `${Math.min(28, cur + 2)}px`;
+      });
+    }
+
+    // WhatsApp & Direct Link Share
+    function getShareUrl() {
+      const url = new URL(window.location.href);
+      if (activePoemKey) url.searchParams.set('poem', activePoemKey);
+      return url.toString();
+    }
+    if (waShare) {
+      waShare.addEventListener('click', () => {
+        const title = document.getElementById('m-title')?.textContent || 'कविता';
+        const lines = (txtEl?.textContent || '').split('\n').slice(0, 3).join('\n');
+        const msg = `*${title}*\n${lines}\n\nपूरी कविता पढ़ें:\n${getShareUrl()}`;
+        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+      });
+    }
+    if (copyLink) {
+      copyLink.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(getShareUrl());
+          copyLink.textContent = '✓ Copied!';
+          setTimeout(() => { copyLink.textContent = '🔗 Link'; }, 1800);
+        } catch {}
+      });
+    }
+
+    // Comment submission
+    if (commentForm) {
+      commentForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const client = global.SUPABASE_CONFIG && global.SUPABASE_CONFIG.getClient();
+        if (!client || !activePoemKey) return;
+        const author = mcName.value.trim();
+        const text = mcText.value.trim();
+        if (!author || !text) return;
+
+        const { error } = await client.from('poem_comments').insert([
+          { poem_key: activePoemKey, author_name: author, comment: text }
+        ]);
+        if (error) {
+          alert(error.message);
+          return;
+        }
+        mcText.value = '';
+        await loadModalComments(activePoemKey);
+      });
+    }
+
+    // Auto-open poem if ?poem=... is in URL
+    const params = new URLSearchParams(window.location.search);
+    const deepPoem = params.get('poem');
+    if (deepPoem && typeof global.openMod === 'function') {
+      setTimeout(() => global.openMod(deepPoem), 600);
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
-    loadFromSupabase();
+    initReaderEnhancements();
+    loadPoemStats();
+    loadFromSupabase().then(() => {
+      loadPoemStats();
+      const params = new URLSearchParams(window.location.search);
+      const deepPoem = params.get('poem');
+      if (deepPoem && typeof global.openMod === 'function') {
+        global.openMod(deepPoem);
+      }
+    });
     initTopRightAuth();
   });
 })(window);
