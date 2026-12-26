@@ -326,6 +326,8 @@
       els.poemId.value = '';
       els.poemStatus.value = 'draft';
     }
+    els.poemContent.dispatchEvent(new Event('input'));
+    els.poemImage.dispatchEvent(new Event('input'));
     openModal('poem-modal');
   }
 
@@ -344,6 +346,8 @@
       els.storyId.value = '';
       els.storyStatus.value = 'draft';
     }
+    els.storyContent.dispatchEvent(new Event('input'));
+    els.storyImage.dispatchEvent(new Event('input'));
     openModal('story-modal');
   }
 
@@ -1271,8 +1275,8 @@
     ctx.fillText('— अवधेश उत्तराखंडी', W / 2, H - 155);
 
     ctx.fillStyle = t.muted;
-    ctx.font = '500 22px Inter, sans-serif';
-    ctx.fillText('@Awadheshuttrakhandi  ·  awadheshuttrakhandi.github.io', W / 2, H - 110);
+    ctx.font = '500 20px Inter, sans-serif';
+    ctx.fillText('@Awadheshuttrakhandi · awadheshuttrakhandi.github.io/awadhesh-uttrakhandi/', W / 2, H - 110);
   }
 
   function openInstagramStudio(poem) {
@@ -1555,7 +1559,7 @@
     <div class="cover-content">
       <div class="cover-eyebrow">लेखक परिचय · ABOUT THE AUTHOR</div>
       <p class="back-bio">${escapeHtml(backBio)}</p>
-      <div class="back-meta">awadheshuttrakhandi.github.io · @Awadheshuttrakhandi<br>© 2026 अवधेश उत्तराखंडी · All Rights Reserved</div>
+      <div class="back-meta">awadheshuttrakhandi.github.io/awadhesh-uttrakhandi/ · @Awadheshuttrakhandi<br>© 2026 अवधेश उत्तराखंडी · All Rights Reserved</div>
     </div>
   </section>
   <script>window.onload = function () { setTimeout(function () { window.print(); }, 500); };</script>
