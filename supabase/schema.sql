@@ -139,3 +139,143 @@ create policy "Authenticated admin can delete stories"
   for delete
   to authenticated
   using (true);
+
+-- ── 6. VISITOR POEM SUBMISSIONS TABLE ───────────────────────
+create table if not exists public.poem_submissions (
+  id uuid primary key default gen_random_uuid(),
+  author_name text not null,
+  author_email text not null,
+  title text not null,
+  category text not null check (category in ('प्रेम', 'पहाड़', 'भक्ति', 'देश', 'यादें', 'जीवन')),
+  content text not null,
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  created_at timestamptz not null default now()
+);
+
+alter table public.poem_submissions enable row level security;
+
+grant usage on schema public to anon, authenticated;
+grant select on public.poems, public.stories to anon;
+grant all on public.poems, public.stories, public.poem_submissions to authenticated;
+
+drop policy if exists "Signed-in visitors can submit poems" on public.poem_submissions;
+drop policy if exists "Users can read own submissions or admin reads all" on public.poem_submissions;
+drop policy if exists "Only admin can update submissions" on public.poem_submissions;
+drop policy if exists "Only admin can delete submissions" on public.poem_submissions;
+
+create policy "Signed-in visitors can submit poems"
+  on public.poem_submissions
+  for insert
+  to authenticated
+  with check (auth.uid() is not null);
+
+create policy "Users can read own submissions or admin reads all"
+  on public.poem_submissions
+  for select
+  to authenticated
+  using (
+    author_email = (auth.jwt() ->> 'email')
+    or (auth.jwt() ->> 'email') = 'awadheshuttrakhandi@gmail.com'
+  );
+
+create policy "Only admin can update submissions"
+  on public.poem_submissions
+  for update
+  to authenticated
+  using ((auth.jwt() ->> 'email') = 'awadheshuttrakhandi@gmail.com');
+
+create policy "Only admin can delete submissions"
+  on public.poem_submissions
+  for delete
+  to authenticated
+  using ((auth.jwt() ->> 'email') = 'awadheshuttrakhandi@gmail.com');
+
+-- ── 7. REAL POEM STATS (VIEWS, LIKES, DISLIKES) ─────────────
+create table if not exists public.poem_stats (
+  poem_key text primary key,
+  views integer not null default 0,
+  likes integer not null default 0,
+  dislikes integer not null default 0,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.poem_stats enable row level security;
+grant select on public.poem_stats to anon, authenticated;
+
+drop policy if exists "Public can read poem stats" on public.poem_stats;
+create policy "Public can read poem stats"
+  on public.poem_stats
+  for select
+  to anon, authenticated
+  using (true);
+
+-- Secure RPC so visitors can increment views/likes/dislikes by 1 without open UPDATE
+create or replace function public.increment_poem_metric(p_key text, p_field text)
+returns public.poem_stats
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  res public.poem_stats;
+begin
+  if p_field not in ('views', 'likes', 'dislikes') then
+    raise exception 'Invalid metric field: %', p_field;
+  end if;
+
+  insert into public.poem_stats (poem_key, views, likes, dislikes)
+  values (
+    p_key,
+    case when p_field = 'views' then 1 else 0 end,
+    case when p_field = 'likes' then 1 else 0 end,
+    case when p_field = 'dislikes' then 1 else 0 end
+  )
+  on conflict (poem_key) do update set
+    views = public.poem_stats.views + case when p_field = 'views' then 1 else 0 end,
+    likes = public.poem_stats.likes + case when p_field = 'likes' then 1 else 0 end,
+    dislikes = public.poem_stats.dislikes + case when p_field = 'dislikes' then 1 else 0 end,
+    updated_at = now()
+  returning * into res;
+
+  return res;
+end;
+$$;
+
+grant execute on function public.increment_poem_metric(text, text) to anon, authenticated;
+
+-- ── 8. READER COMMENTS TABLE ────────────────────────────────
+create table if not exists public.poem_comments (
+  id uuid primary key default gen_random_uuid(),
+  poem_key text not null,
+  author_name text not null check (char_length(trim(author_name)) >= 1),
+  comment text not null check (char_length(trim(comment)) >= 1),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_poem_comments_key on public.poem_comments (poem_key, created_at desc);
+
+alter table public.poem_comments enable row level security;
+grant select, insert on public.poem_comments to anon, authenticated;
+grant delete on public.poem_comments to authenticated;
+
+drop policy if exists "Public can read comments" on public.poem_comments;
+drop policy if exists "Public can post comments" on public.poem_comments;
+drop policy if exists "Only admin can delete comments" on public.poem_comments;
+
+create policy "Public can read comments"
+  on public.poem_comments
+  for select
+  to anon, authenticated
+  using (true);
+
+create policy "Public can post comments"
+  on public.poem_comments
+  for insert
+  to anon, authenticated
+  with check (char_length(trim(author_name)) >= 1 and char_length(trim(comment)) >= 1);
+
+create policy "Only admin can delete comments"
+  on public.poem_comments
+  for delete
+  to authenticated
+  using ((auth.jwt() ->> 'email') = 'awadheshuttrakhandi@gmail.com');
