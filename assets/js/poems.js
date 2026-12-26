@@ -353,8 +353,12 @@
         authBtn.onclick = null;
       }
       if (shareBtn) {
-        shareBtn.style.display = 'inline-flex';
-        shareBtn.onclick = openShareModal;
+        if (shareBtn.dataset.disabledByAdmin === '1') {
+          shareBtn.style.display = 'none';
+        } else {
+          shareBtn.style.display = 'inline-flex';
+          shareBtn.onclick = openShareModal;
+        }
       }
       if (logoutBtn) {
         logoutBtn.style.display = 'inline-flex';
@@ -552,6 +556,7 @@
   function initReaderEnhancements() {
     let activePoemKey = null;
     let isSpeaking = false;
+    let speechTimer = null;
     let audioCtx = null;
     let ambienceNodes = null;
 
@@ -568,6 +573,10 @@
     const mcText = document.getElementById('mc-text');
 
     function stopSpeech() {
+      if (speechTimer) {
+        clearTimeout(speechTimer);
+        speechTimer = null;
+      }
       if (global.speechSynthesis) global.speechSynthesis.cancel();
       isSpeaking = false;
       if (listenBtn) listenBtn.textContent = '🎙️ कविता सुनें';
@@ -656,7 +665,41 @@
       };
     }
 
-    // Hindi Voice Recitation (Web Speech API)
+    // Emotion-Aware AI Hindi Voice Recitation (Reads & analyzes poem Rasa first, then adapts voice)
+    function analyzePoemMood(tag, title, body) {
+      const text = `${tag} ${title} ${body}`.toLowerCase();
+      if (/देश|संघर्ष|लहू|वतन|शौर्य|भरत|जीत|वीर|patriotic/.test(text)) {
+        return { label: 'वीर रस', rate: 0.96, pitch: 1.08, pauseMs: 420 };
+      }
+      if (/भक्ति|महादेव|शिव|राम|माँ|द्रोण|पुष्प|स्तुति|प्रार्थना/.test(text)) {
+        return { label: 'भक्ति भाव', rate: 0.78, pitch: 0.88, pauseMs: 620 };
+      }
+      if (/दर्द|आँसू|धुँधला|अधूरी|याद|प्रतीक्षा|खलिश|हद|बिछड़|रात|अंधकार/.test(text)) {
+        return { label: 'करुण भाव', rate: 0.79, pitch: 0.91, pauseMs: 650 };
+      }
+      if (/प्रेम|प्यार|गुलाब|आँखों|बहार|उमंग|लग जा गले|सुरमई|romance/.test(text)) {
+        return { label: 'प्रेम भाव', rate: 0.85, pitch: 1.05, pauseMs: 520 };
+      }
+      if (/पहाड़|उत्तराखंड|हिमालय|चीड़|धरती|पेड़|प्रकृति|कुमाऊँ/.test(text)) {
+        return { label: 'पहाड़ी सुर', rate: 0.84, pitch: 0.97, pauseMs: 550 };
+      }
+      return { label: 'काव्य भाव', rate: 0.85, pitch: 0.98, pauseMs: 520 };
+    }
+
+    function pickBestHindiVoice() {
+      const voices = global.speechSynthesis ? global.speechSynthesis.getVoices() : [];
+      return (
+        voices.find((v) => /hi-IN/i.test(v.lang) && /google|swara|madhur|hemant|kalpana/i.test(v.name)) ||
+        voices.find((v) => /hi-IN/i.test(v.lang)) ||
+        voices.find((v) => /en-IN/i.test(v.lang)) ||
+        null
+      );
+    }
+
+    function stopAdaptiveSpeech() {
+      stopSpeech();
+    }
+
     if (listenBtn) {
       listenBtn.addEventListener('click', () => {
         if (!global.speechSynthesis) {
@@ -664,19 +707,54 @@
           return;
         }
         if (isSpeaking) {
-          stopSpeech();
+          stopAdaptiveSpeech();
           return;
         }
+
+        const tag = document.getElementById('m-tag')?.textContent || '';
         const title = document.getElementById('m-title')?.textContent || '';
         const body = txtEl?.textContent || '';
-        const utter = new SpeechSynthesisUtterance(`${title}. ${body}`);
-        utter.lang = 'hi-IN';
-        utter.rate = 0.88;
-        utter.onend = stopSpeech;
-        utter.onerror = stopSpeech;
+        const mood = analyzePoemMood(tag, title, body);
+        const voice = pickBestHindiVoice();
+
+        // Split into title + non-empty lines/stanzas for expressive pacing
+        const segments = [title, ...body.split('\n')].map((s) => s.trim()).filter(Boolean);
+        let idx = 0;
         isSpeaking = true;
-        listenBtn.textContent = '⏹ रोकें (Stop)';
-        global.speechSynthesis.speak(utter);
+        listenBtn.textContent = `⏹ रोकें · ${mood.label}`;
+
+        function speakNext() {
+          if (!isSpeaking || idx >= segments.length) {
+            stopAdaptiveSpeech();
+            return;
+          }
+          const line = segments[idx++];
+          const utter = new SpeechSynthesisUtterance(line);
+          utter.lang = 'hi-IN';
+          if (voice) utter.voice = voice;
+
+          // Subtle line-level emotional modulation
+          let pitch = mood.pitch;
+          let rate = mood.rate;
+          if (line.includes('?')) pitch += 0.08;
+          else if (line.includes('!') || line.includes('॥')) {
+            pitch += 0.05;
+            rate += 0.04;
+          } else if (idx === 1) {
+            rate -= 0.04; // calm title introduction
+          }
+
+          utter.pitch = Math.max(0.75, Math.min(1.25, pitch));
+          utter.rate = Math.max(0.7, Math.min(1.15, rate));
+          utter.onend = () => {
+            if (!isSpeaking) return;
+            speechTimer = setTimeout(speakNext, mood.pauseMs);
+          };
+          utter.onerror = stopAdaptiveSpeech;
+          global.speechSynthesis.speak(utter);
+        }
+
+        speakNext();
       });
     }
 
@@ -746,6 +824,251 @@
       });
     }
 
+    // Public Shareable Poem Card PNG Download
+    const cardDlBtn = document.getElementById('m-card-dl');
+    if (cardDlBtn) {
+      cardDlBtn.addEventListener('click', () => {
+        const title = document.getElementById('m-title')?.textContent || 'कविता';
+        const tag = document.getElementById('m-tag')?.textContent || 'काव्य';
+        const body = txtEl?.textContent || '';
+        const canvas = document.createElement('canvas');
+        canvas.width = 1080;
+        canvas.height = 1350;
+        const ctx = canvas.getContext('2d');
+
+        const grad = ctx.createLinearGradient(0, 0, 1080, 1350);
+        grad.addColorStop(0, '#05070c');
+        grad.addColorStop(0.5, '#12151f');
+        grad.addColorStop(1, '#05070c');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 1080, 1350);
+
+        ctx.strokeStyle = '#d4a574';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(48, 48, 984, 1254);
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#f4d399';
+        ctx.font = '600 26px "Noto Serif Devanagari", serif';
+        ctx.fillText(`✦  ${tag}  ✦`, 540, 145);
+
+        ctx.font = '700 50px "Noto Serif Devanagari", serif';
+        ctx.fillText(title, 540, 235);
+
+        ctx.font = '400 32px "Noto Serif Devanagari", serif';
+        ctx.fillStyle = '#f5efe6';
+        const lines = body.split('\n').slice(0, 14);
+        let y = 340;
+        lines.forEach((l) => {
+          ctx.fillText(l.trim().slice(0, 48), 540, y);
+          y += 56;
+        });
+
+        ctx.fillStyle = '#d4a574';
+        ctx.font = '600 28px "Noto Serif Devanagari", serif';
+        ctx.fillText('— अवधेश उत्तराखंडी', 540, 1190);
+        ctx.fillStyle = '#a69d90';
+        ctx.font = '500 20px Inter, sans-serif';
+        ctx.fillText('awadheshuttrakhandi.github.io/awadhesh-uttrakhandi/', 540, 1235);
+
+        const link = document.createElement('a');
+        link.download = `${title.replace(/[^\w\u0900-\u097F-]+/g, '-')}-card.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      });
+    }
+
+    // In-Session Bookmarks (🔖 Saved Filter + Modal Save Button)
+    const savedSet = new Set();
+    const bmBtn = document.getElementById('m-bookmark-btn');
+    function syncBookmarkBtn() {
+      if (!bmBtn || !activePoemKey) return;
+      bmBtn.textContent = savedSet.has(activePoemKey) ? '🔖 Saved ✓' : '🔖 Save';
+    }
+    if (bmBtn) {
+      bmBtn.addEventListener('click', () => {
+        if (!activePoemKey) return;
+        if (savedSet.has(activePoemKey)) savedSet.delete(activePoemKey);
+        else savedSet.add(activePoemKey);
+        syncBookmarkBtn();
+        const savedFilterBtn = document.querySelector('.fb[data-cat="__saved__"]');
+        if (savedFilterBtn && savedFilterBtn.classList.contains('active')) {
+          savedFilterBtn.click();
+        }
+      });
+    }
+    if (typeof global.openMod === 'function') {
+      const prevOpen = global.openMod;
+      global.openMod = function (id) {
+        prevOpen(id);
+        activePoemKey = id;
+        syncBookmarkBtn();
+      };
+    }
+
+    // Saved Filter Hook
+    document.querySelectorAll('.fb[data-cat="__saved__"]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.fb').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const cards = document.querySelectorAll('.poem-card');
+        let shown = 0;
+        cards.forEach((c) => {
+          const clickAttr = c.getAttribute('onclick') || '';
+          const btnInner = c.querySelector('.cl')?.getAttribute('onclick') || '';
+          const m = btnInner.match(/cL\('([^']+)'\)/) || clickAttr.match(/openMod\('([^']+)'\)/);
+          const id = m ? m[1] : '';
+          if (id && savedSet.has(id)) {
+            c.classList.remove('hidden');
+            shown++;
+          } else {
+            c.classList.add('hidden');
+          }
+        });
+        const emptyEl = document.getElementById('search-empty');
+        if (emptyEl) emptyEl.classList.toggle('show', shown === 0);
+      });
+    });
+
+    // Reader Comfort Palette & Ambient Particle Effect
+    const palToggle = document.getElementById('reader-palette-toggle');
+    const palPanel = document.getElementById('reader-palette-panel');
+    if (palToggle && palPanel) {
+      palToggle.addEventListener('click', () => {
+        palPanel.style.display = palPanel.style.display === 'none' ? 'block' : 'none';
+      });
+    }
+    document.querySelectorAll('.rp-theme-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.rtheme;
+        if (mode === 'paper') {
+          document.documentElement.style.setProperty('--bg', '#faf5eb');
+          document.documentElement.style.setProperty('--bg-deep', '#f2e9d8');
+          document.documentElement.style.setProperty('--bg-2', '#ffffff');
+          document.documentElement.style.setProperty('--ink', '#1e1915');
+          document.documentElement.style.setProperty('--ink-2', '#2c251f');
+          document.documentElement.style.setProperty('--muted', '#63584c');
+        } else if (mode === 'sepia') {
+          document.documentElement.style.setProperty('--bg', '#ead8be');
+          document.documentElement.style.setProperty('--bg-deep', '#dec8a8');
+          document.documentElement.style.setProperty('--bg-2', '#f3e5cf');
+          document.documentElement.style.setProperty('--ink', '#2c2115');
+          document.documentElement.style.setProperty('--ink-2', '#3a2b1c');
+          document.documentElement.style.setProperty('--muted', '#6b553f');
+        } else {
+          document.documentElement.style.setProperty('--bg', 'hsl(201, 100%, 13%)');
+          document.documentElement.style.setProperty('--bg-deep', 'hsl(202, 80%, 8%)');
+          document.documentElement.style.setProperty('--bg-2', 'hsl(200, 60%, 16%)');
+          document.documentElement.style.setProperty('--ink', 'hsl(0, 0%, 100%)');
+          document.documentElement.style.setProperty('--ink-2', 'hsl(40, 30%, 92%)');
+          document.documentElement.style.setProperty('--muted', 'hsl(240, 4%, 66%)');
+        }
+      });
+    });
+
+    // Ambient Canvas Effect (fireflies / snow / sparkles)
+    let activeEffect = 'fireflies';
+    const fxCanvas = document.getElementById('ambient-fx-canvas');
+    const fxSel = document.getElementById('rp-ambient-select');
+    if (fxSel) {
+      fxSel.addEventListener('change', () => {
+        activeEffect = fxSel.value;
+      });
+    }
+
+    if (fxCanvas) {
+      const fctx = fxCanvas.getContext('2d');
+      const resize = () => {
+        fxCanvas.width = window.innerWidth;
+        fxCanvas.height = window.innerHeight;
+      };
+      resize();
+      window.addEventListener('resize', resize);
+
+      const particles = Array.from({ length: 34 }, () => ({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        r: 1.4 + Math.random() * 2.4,
+        vx: (Math.random() - 0.5) * 0.45,
+        vy: 0.25 + Math.random() * 0.6,
+        alpha: 0.3 + Math.random() * 0.5
+      }));
+
+      function tickFx() {
+        fctx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+        if (activeEffect !== 'none') {
+          particles.forEach((p) => {
+            if (activeEffect === 'snow') {
+              p.y += p.vy;
+              p.x += Math.sin(p.y * 0.015) * 0.4;
+              if (p.y > fxCanvas.height) { p.y = -6; p.x = Math.random() * fxCanvas.width; }
+              fctx.fillStyle = `rgba(255,255,255,${p.alpha})`;
+            } else {
+              p.x += p.vx;
+              p.y -= p.vy * 0.55;
+              if (p.y < -6) { p.y = fxCanvas.height + 6; p.x = Math.random() * fxCanvas.width; }
+              if (p.x < 0 || p.x > fxCanvas.width) p.vx *= -1;
+              fctx.fillStyle = activeEffect === 'sparkles'
+                ? `rgba(244,211,153,${0.4 + Math.abs(Math.sin(Date.now() * 0.004 + p.x)) * 0.6})`
+                : `rgba(212,165,116,${p.alpha})`;
+            }
+            fctx.beginPath();
+            fctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            fctx.fill();
+          });
+        }
+        requestAnimationFrame(tickFx);
+      }
+      tickFx();
+    }
+
+    // Load Live Site Settings & Poem of the Day Spotlight
+    async function loadLiveSiteSettings() {
+      const pdRef = typeof PD !== 'undefined' ? PD : global.PD;
+      const client = global.SUPABASE_CONFIG && global.SUPABASE_CONFIG.getClient();
+      let settings = null;
+      if (client) {
+        try {
+          const { data } = await client.from('site_settings').select('*').eq('id', 'main').maybeSingle();
+          settings = data;
+        } catch {}
+      }
+
+      if (settings) {
+        const annEl = document.getElementById('site-announcement-bar');
+        if (annEl && settings.announcement) {
+          annEl.textContent = settings.announcement;
+          annEl.style.display = 'block';
+        }
+        if (settings.ambient_effect) {
+          activeEffect = settings.ambient_effect;
+          if (fxSel) fxSel.value = settings.ambient_effect;
+        }
+        if (settings.allow_submissions === false) {
+          const sBtn = document.getElementById('nav-share-btn');
+          if (sBtn) sBtn.dataset.disabledByAdmin = '1';
+        }
+      }
+
+      // Populate Poem of the Day Spotlight
+      if (pdRef) {
+        const keys = Object.keys(pdRef);
+        let podKey = settings && settings.poem_of_day && settings.poem_of_day !== 'auto' && pdRef[settings.poem_of_day]
+          ? settings.poem_of_day
+          : keys[new Date().getDate() % Math.max(1, keys.length)];
+        const pod = pdRef[podKey];
+        if (pod) {
+          const podTitle = document.getElementById('pod-title');
+          const podExc = document.getElementById('pod-excerpt');
+          const podBtn = document.getElementById('pod-read-btn');
+          if (podTitle) podTitle.textContent = pod.title;
+          if (podExc) podExc.textContent = (pod.text || '').split('\n')[0];
+          if (podBtn) podBtn.onclick = () => global.openMod(podKey);
+        }
+      }
+    }
+    global.__refreshSiteSettings = loadLiveSiteSettings;
+
     // Comment submission
     if (commentForm) {
       commentForm.addEventListener('submit', async (e) => {
@@ -771,9 +1094,11 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     initReaderEnhancements();
+    if (typeof global.__refreshSiteSettings === 'function') global.__refreshSiteSettings();
     loadPoemStats();
     loadFromSupabase().then(() => {
       loadPoemStats();
+      if (typeof global.__refreshSiteSettings === 'function') global.__refreshSiteSettings();
       const params = new URLSearchParams(window.location.search);
       const deepPoem = params.get('poem');
       if (deepPoem && typeof global.openMod === 'function') {
