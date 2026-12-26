@@ -130,10 +130,12 @@
   async function loadAllContent() {
     if (!state.client) return;
     try {
-      const [poemsRes, storiesRes, subsRes] = await Promise.all([
+      const [poemsRes, storiesRes, subsRes, statsRes, commentsRes] = await Promise.all([
         state.client.from('poems').select('*').order('created_at', { ascending: false }),
         state.client.from('stories').select('*').order('created_at', { ascending: false }),
-        state.client.from('poem_submissions').select('*').order('created_at', { ascending: false })
+        state.client.from('poem_submissions').select('*').order('created_at', { ascending: false }),
+        state.client.from('poem_stats').select('*'),
+        state.client.from('poem_comments').select('*').order('created_at', { ascending: false }).limit(25)
       ]);
 
       if (poemsRes.error) throw poemsRes.error;
@@ -142,11 +144,14 @@
       state.poems = poemsRes.data || [];
       state.stories = storiesRes.data || [];
       state.submissions = (subsRes && !subsRes.error && subsRes.data) ? subsRes.data : [];
+      state.stats = (statsRes && !statsRes.error && statsRes.data) ? statsRes.data : [];
+      state.comments = (commentsRes && !commentsRes.error && commentsRes.data) ? commentsRes.data : [];
 
       updateStats();
       renderPoems();
       renderStories();
       renderSubmissions();
+      renderAnalytics();
     } catch (err) {
       console.error(err);
       showToast(err.message || 'Failed to load content from Supabase', true);
@@ -447,6 +452,8 @@
         document.getElementById('tab-stories').classList.toggle('hidden', target !== 'stories');
         const subTab = document.getElementById('tab-submissions');
         if (subTab) subTab.classList.toggle('hidden', target !== 'submissions');
+        const anTab = document.getElementById('tab-analytics');
+        if (anTab) anTab.classList.toggle('hidden', target !== 'analytics');
       });
     });
 
@@ -568,7 +575,7 @@
     // Keyboard shortcuts: Esc closes modals, Ctrl+S saves active editor
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        ['poem-modal', 'story-modal', 'preview-modal', 'delete-modal', 'ig-modal'].forEach(closeModal);
+        ['poem-modal', 'story-modal', 'preview-modal', 'delete-modal', 'ig-modal', 'book-modal'].forEach(closeModal);
       }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         const poemModal = document.getElementById('poem-modal');
@@ -1319,9 +1326,259 @@
     }
   }
 
+  // ── ANALYTICS DASHBOARD ──
+  function renderAnalytics() {
+    const stats = state.stats || [];
+    const comments = state.comments || [];
+    const totalViews = stats.reduce((sum, s) => sum + (s.views || 0), 0);
+    const totalLikes = stats.reduce((sum, s) => sum + (s.likes || 0), 0);
+
+    const setEl = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    };
+    setEl('an-total-views', totalViews);
+    setEl('an-total-likes', totalLikes);
+    setEl('an-total-comments', comments.length);
+
+    // Category Breakdown
+    const cats = ['प्रेम', 'पहाड़', 'भक्ति', 'देश', 'यादें', 'जीवन'];
+    const catCounts = cats.map((c) => ({
+      cat: c,
+      count: state.poems.filter((p) => p.category === c).length
+    }));
+    const maxCat = Math.max(1, ...catCounts.map((c) => c.count));
+    const sortedCats = [...catCounts].sort((a, b) => b.count - a.count);
+    setEl('an-top-cat', sortedCats[0] && sortedCats[0].count > 0 ? sortedCats[0].cat : '—');
+
+    const barsEl = document.getElementById('an-cat-bars');
+    if (barsEl) {
+      barsEl.innerHTML = catCounts
+        .map(
+          (c) => `
+          <div class="an-bar-row">
+            <div class="an-bar-label"><span>${escapeHtml(c.cat)}</span><span>${c.count} poems</span></div>
+            <div class="an-bar-track"><div class="an-bar-fill" style="width:${Math.round((c.count / maxCat) * 100)}%"></div></div>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    // Top Viewed Poems
+    const topPoemsEl = document.getElementById('an-top-poems');
+    if (topPoemsEl) {
+      const topStats = [...stats].sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 8);
+      if (topStats.length === 0) {
+        topPoemsEl.innerHTML = '<div style="color:var(--muted);font-size:0.86rem;">No views recorded yet. Views update as visitors read poems.</div>';
+      } else {
+        topPoemsEl.innerHTML = topStats
+          .map((s) => {
+            const matched = state.poems.find((p) => `sb_${p.id}` === s.poem_key);
+            const title = matched ? matched.title : s.poem_key;
+            return `
+              <div class="an-row-item">
+                <span>${escapeHtml(title)}</span>
+                <span style="color:var(--gold-bright);">👁 ${s.views} · ♥ ${s.likes}</span>
+              </div>
+            `;
+          })
+          .join('');
+      }
+    }
+
+    // Recent Reader Comments
+    const commentsEl = document.getElementById('an-comments-list');
+    if (commentsEl) {
+      if (comments.length === 0) {
+        commentsEl.innerHTML = '<div style="color:var(--muted);font-size:0.86rem;">No reader comments yet.</div>';
+      } else {
+        commentsEl.innerHTML = comments
+          .map(
+            (c) => `
+            <div class="an-row-item">
+              <div>
+                <strong style="color:var(--gold-bright);">${escapeHtml(c.author_name)}</strong>
+                <span style="color:var(--muted);font-size:0.78rem;"> on ${escapeHtml(c.poem_key)}</span>
+                <div style="margin-top:3px;">${escapeHtml(c.comment)}</div>
+              </div>
+              <button class="btn btn-danger btn-sm" data-del-comment="${escapeHtml(c.id)}">Delete</button>
+            </div>
+          `
+          )
+          .join('');
+
+        commentsEl.querySelectorAll('[data-del-comment]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const id = btn.dataset.delComment;
+            const { error } = await state.client.from('poem_comments').delete().eq('id', id);
+            if (error) return showToast(error.message, true);
+            showToast('Comment deleted.');
+            await loadAllContent();
+          });
+        });
+      }
+    }
+  }
+
+  // ── POETRY BOOK PDF EXPORT (FRONT COVER + INDEX + POEMS + BACK COVER) ──
+  function bindBookExportEvents() {
+    const openBtn = document.getElementById('open-book-btn');
+    const genBtn = document.getElementById('generate-book-pdf-btn');
+    const frontInp = document.getElementById('book-front-img');
+    const backInp = document.getElementById('book-back-img');
+    const frontPrev = document.getElementById('book-front-preview');
+    const backPrev = document.getElementById('book-back-preview');
+
+    if (frontInp && frontPrev) {
+      frontInp.addEventListener('input', () => { frontPrev.src = frontInp.value.trim(); });
+    }
+    if (backInp && backPrev) {
+      backInp.addEventListener('input', () => { backPrev.src = backInp.value.trim(); });
+    }
+    if (openBtn) {
+      openBtn.addEventListener('click', () => openModal('book-modal'));
+    }
+
+    if (genBtn) {
+      genBtn.addEventListener('click', () => {
+        const poemsToPrint = state.poems.filter((p) => p.status === 'published');
+        const list = poemsToPrint.length > 0 ? poemsToPrint : state.poems;
+        if (list.length === 0) {
+          showToast('No poems found to export.', true);
+          return;
+        }
+
+        const bookTitle = document.getElementById('book-title')?.value.trim() || 'अवधेश उत्तराखंडी · काव्य संग्रह';
+        const bookSub = document.getElementById('book-subtitle')?.value.trim() || '';
+        const frontImg = frontInp?.value.trim() || '';
+        const backImg = backInp?.value.trim() || '';
+        const backBio = document.getElementById('book-back-bio')?.value.trim() || '';
+        const includeIdx = document.getElementById('book-include-index')?.checked;
+
+        const indexOffset = includeIdx ? 2 : 1;
+        const tocRows = list
+          .map(
+            (p, i) => `
+            <tr>
+              <td class="toc-num">${String(i + 1).padStart(2, '0')}</td>
+              <td class="toc-title">${escapeHtml(p.title)}</td>
+              <td class="toc-cat">${escapeHtml(p.category)}</td>
+              <td class="toc-pg">${i + indexOffset + 1}</td>
+            </tr>
+          `
+          )
+          .join('');
+
+        const poemPages = list
+          .map(
+            (p, i) => `
+            <section class="book-page poem-page">
+              <div class="pg-head"><span>${escapeHtml(bookTitle)}</span><span>${escapeHtml(p.category)}</span></div>
+              <div class="poem-num">कविता ${i + 1}</div>
+              <h2 class="poem-h">${escapeHtml(p.title)}</h2>
+              ${p.description ? `<p class="poem-sub">${escapeHtml(p.description)}</p>` : ''}
+              <div class="poem-body">${escapeHtml(p.content)}</div>
+              <div class="pg-foot">— अवधेश उत्तराखंडी · पृष्ठ ${i + indexOffset + 1}</div>
+            </section>
+          `
+          )
+          .join('');
+
+        const html = `<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escapeHtml(bookTitle)} — E-Book</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Noto+Serif+Devanagari:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    @page { size: A4; margin: 0; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Noto Serif Devanagari', 'Cormorant Garamond', serif; background: #111; color: #1b1815; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .book-page { width: 210mm; min-height: 297mm; margin: 0 auto; page-break-after: always; position: relative; overflow: hidden; }
+    .cover-page { background: #07090f; color: #f5efe6; display: flex; flex-direction: column; justify-content: flex-end; padding: 28mm 22mm; }
+    .cover-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.48; }
+    .cover-grad { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5,8,16,0.35) 0%, rgba(5,8,16,0.88) 70%, #050810 100%); }
+    .cover-border { position: absolute; inset: 12mm; border: 2px solid #d4a574; pointer-events: none; z-index: 2; }
+    .cover-content { position: relative; z-index: 3; text-align: center; }
+    .cover-eyebrow { letter-spacing: 0.25em; font-size: 11pt; color: #d4a574; margin-bottom: 10px; text-transform: uppercase; }
+    .cover-title { font-size: 32pt; color: #f4d399; line-height: 1.2; margin-bottom: 12px; }
+    .cover-sub { font-size: 14pt; color: #e2d8ca; margin-bottom: 24px; }
+    .cover-author { font-size: 16pt; color: #d4a574; border-top: 1px solid rgba(212,165,116,0.5); display: inline-block; padding-top: 12px; }
+
+    .toc-page, .poem-page { background: #fbf7f0; padding: 22mm 20mm; display: flex; flex-direction: column; }
+    .toc-h { font-size: 24pt; color: #7a4d22; text-align: center; margin-bottom: 18px; border-bottom: 2px solid #d4a574; padding-bottom: 10px; }
+    .toc-table { width: 100%; border-collapse: collapse; font-size: 11.5pt; }
+    .toc-table td { padding: 8px 6px; border-bottom: 1px dashed rgba(122,77,34,0.28); }
+    .toc-num { width: 38px; color: #9c6b3b; font-weight: 700; }
+    .toc-cat { color: #6b5e50; font-size: 10pt; text-align: right; padding-right: 14px; }
+    .toc-pg { width: 40px; text-align: right; font-weight: 700; color: #7a4d22; }
+
+    .pg-head { display: flex; justify-content: space-between; font-size: 9.5pt; color: #8c7a66; border-bottom: 1px solid rgba(212,165,116,0.4); padding-bottom: 6px; margin-bottom: 18mm; }
+    .poem-num { font-size: 10pt; color: #9c6b3b; letter-spacing: 0.14em; text-align: center; margin-bottom: 6px; }
+    .poem-h { font-size: 24pt; color: #3c2612; text-align: center; margin-bottom: 8px; }
+    .poem-sub { text-align: center; color: #736252; font-size: 11pt; margin-bottom: 14mm; font-style: italic; }
+    .poem-body { white-space: pre-wrap; font-size: 13pt; line-height: 2; color: #1f1b18; text-align: center; flex: 1; }
+    .pg-foot { text-align: center; font-size: 9.5pt; color: #8c7a66; border-top: 1px solid rgba(212,165,116,0.35); padding-top: 8px; margin-top: 12mm; }
+
+    .back-page { background: #07090f; color: #f5efe6; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 28mm 24mm; text-align: center; page-break-after: auto; }
+    .back-bio { position: relative; z-index: 3; max-width: 145mm; font-size: 13pt; line-height: 1.9; color: #ede5d8; margin-bottom: 24px; }
+    .back-meta { position: relative; z-index: 3; color: #d4a574; font-size: 11pt; }
+    @media print { body { background: none; } }
+  </style>
+</head>
+<body>
+  <section class="book-page cover-page">
+    ${frontImg ? `<img class="cover-bg" src="${escapeHtml(frontImg)}" alt="Front Cover" />` : ''}
+    <div class="cover-grad"></div>
+    <div class="cover-border"></div>
+    <div class="cover-content">
+      <div class="cover-eyebrow">✦ काव्य संग्रह ✦</div>
+      <h1 class="cover-title">${escapeHtml(bookTitle)}</h1>
+      <p class="cover-sub">${escapeHtml(bookSub)}</p>
+      <div class="cover-author">अवधेश उत्तराखंडी</div>
+    </div>
+  </section>
+
+  ${includeIdx ? `
+  <section class="book-page toc-page">
+    <h2 class="toc-h">अनुक्रमणिका · Index</h2>
+    <table class="toc-table"><tbody>${tocRows}</tbody></table>
+  </section>` : ''}
+
+  ${poemPages}
+
+  <section class="book-page back-page">
+    ${backImg ? `<img class="cover-bg" src="${escapeHtml(backImg)}" alt="Back Cover" />` : ''}
+    <div class="cover-grad"></div>
+    <div class="cover-border"></div>
+    <div class="cover-content">
+      <div class="cover-eyebrow">लेखक परिचय · ABOUT THE AUTHOR</div>
+      <p class="back-bio">${escapeHtml(backBio)}</p>
+      <div class="back-meta">awadheshuttrakhandi.github.io · @Awadheshuttrakhandi<br>© 2026 अवधेश उत्तराखंडी · All Rights Reserved</div>
+    </div>
+  </section>
+  <script>window.onload = function () { setTimeout(function () { window.print(); }, 500); };</script>
+</body>
+</html>`;
+
+        const win = window.open('', '_blank');
+        if (!win) {
+          showToast('Please allow pop-ups to generate the PDF book.', true);
+          return;
+        }
+        win.document.open();
+        win.document.write(html);
+        win.document.close();
+        closeModal('book-modal');
+      });
+    }
+  }
+
   async function init() {
     bindEvents();
     bindInstagramEvents();
+    bindBookExportEvents();
 
     if (!window.SUPABASE_CONFIG || !window.SUPABASE_CONFIG.isConfigured()) {
       els.configWarning.classList.remove('hidden');
