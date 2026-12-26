@@ -209,6 +209,7 @@
           <p class="item-excerpt">${escapeHtml(p.description || p.content)}</p>
           <div class="item-actions">
             <button class="btn btn-outline btn-sm" data-action="edit-poem" data-id="${escapeHtml(p.id)}">Edit</button>
+            <button class="btn btn-gold btn-sm" data-action="ig-post" data-id="${escapeHtml(p.id)}">📸 IG Post</button>
             <button class="btn btn-ghost btn-sm" data-action="toggle-poem-status" data-id="${escapeHtml(p.id)}">${p.status === 'published' ? 'Unpublish' : 'Publish'}</button>
             <button class="btn btn-ghost btn-sm" data-action="toggle-poem-featured" data-id="${escapeHtml(p.id)}">${p.is_featured ? '★ Unfeature' : '☆ Feature'}</button>
             <button class="btn btn-ghost btn-sm" data-action="duplicate-poem" data-id="${escapeHtml(p.id)}">Clone</button>
@@ -567,7 +568,7 @@
     // Keyboard shortcuts: Esc closes modals, Ctrl+S saves active editor
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        ['poem-modal', 'story-modal', 'preview-modal', 'delete-modal'].forEach(closeModal);
+        ['poem-modal', 'story-modal', 'preview-modal', 'delete-modal', 'ig-modal'].forEach(closeModal);
       }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         const poemModal = document.getElementById('poem-modal');
@@ -591,6 +592,7 @@
 
       const action = btn.dataset.action;
       if (action === 'edit-poem') openPoemEditor(poem);
+      if (action === 'ig-post') openInstagramStudio(poem);
       if (action === 'preview-poem') {
         openPreview({
           badge: `${poem.category} · ${poem.status}`,
@@ -1146,8 +1148,180 @@
     });
   }
 
+  // ── INSTAGRAM POST CARD GENERATOR (1080x1350 PNG) ──
+  let activeIgPoem = null;
+
+  function wrapCanvasLines(ctx, text, maxWidth) {
+    const rawLines = (text || '').replace(/\*\*|\*|__|~~/g, '').split('\n');
+    const wrapped = [];
+    rawLines.forEach((rawLine) => {
+      const words = rawLine.trim().split(/\s+/).filter(Boolean);
+      if (words.length === 0) {
+        wrapped.push('');
+        return;
+      }
+      let line = '';
+      words.forEach((w) => {
+        const test = line ? `${line} ${w}` : w;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          wrapped.push(line);
+          line = w;
+        } else {
+          line = test;
+        }
+      });
+      if (line) wrapped.push(line);
+    });
+    return wrapped;
+  }
+
+  function renderInstagramCard(poem, themeKey) {
+    const canvas = document.getElementById('ig-canvas');
+    if (!canvas || !poem) return;
+    const ctx = canvas.getContext('2d');
+    const W = 1080;
+    const H = 1350;
+
+    const themes = {
+      midnight: { bg1: '#05070c', bg2: '#141118', accent: '#d4a574', accent2: '#f4d399', text: '#f5efe6', muted: '#a69d90' },
+      himalaya: { bg1: '#04141d', bg2: '#0b2c3b', accent: '#d4a574', accent2: '#f4d399', text: '#f5efe6', muted: '#9fb4be' },
+      ivory: { bg1: '#f6efe4', bg2: '#e9decb', accent: '#9c6b3b', accent2: '#7a4d22', text: '#1d1a16', muted: '#6b5e50' }
+    };
+    const t = themes[themeKey] || themes.midnight;
+
+    // Background
+    const grad = ctx.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, t.bg1);
+    grad.addColorStop(0.5, t.bg2);
+    grad.addColorStop(1, t.bg1);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle radial glow
+    const glow = ctx.createRadialGradient(W / 2, H * 0.38, 60, W / 2, H * 0.38, 520);
+    glow.addColorStop(0, 'rgba(212, 165, 116, 0.12)');
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    // Double antique border
+    ctx.strokeStyle = t.accent;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(48, 48, W - 96, H - 96);
+    ctx.globalAlpha = 0.45;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(64, 64, W - 128, H - 128);
+    ctx.globalAlpha = 1;
+
+    // Top ornament & category
+    ctx.textAlign = 'center';
+    ctx.fillStyle = t.accent2;
+    ctx.font = '600 26px "Noto Serif Devanagari", serif';
+    ctx.fillText(`✦  ${poem.category || 'काव्य'}  ✦`, W / 2, 145);
+
+    // Title
+    ctx.fillStyle = t.accent2;
+    ctx.font = '700 54px "Noto Serif Devanagari", "Cormorant Garamond", serif';
+    const titleLines = wrapCanvasLines(ctx, poem.title, W - 220);
+    let y = 235;
+    titleLines.slice(0, 2).forEach((tl) => {
+      ctx.fillText(tl, W / 2, y);
+      y += 68;
+    });
+
+    // Divider
+    ctx.strokeStyle = t.accent;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - 140, y + 8);
+    ctx.lineTo(W / 2 + 140, y + 8);
+    ctx.stroke();
+
+    // Poem Body (auto-fit font size)
+    let fontSize = 36;
+    ctx.font = `400 ${fontSize}px "Noto Serif Devanagari", serif`;
+    let bodyLines = wrapCanvasLines(ctx, poem.content, W - 220);
+    if (bodyLines.length > 14) {
+      fontSize = 30;
+      ctx.font = `400 ${fontSize}px "Noto Serif Devanagari", serif`;
+      bodyLines = wrapCanvasLines(ctx, poem.content, W - 200);
+    }
+    const lineHeight = Math.round(fontSize * 1.65);
+    const maxBodyLines = Math.min(bodyLines.length, 16);
+    const bodyStartY = y + 80;
+
+    ctx.fillStyle = t.text;
+    for (let i = 0; i < maxBodyLines; i++) {
+      const lineText = bodyLines[i];
+      if (lineText) {
+        ctx.fillText(lineText, W / 2, bodyStartY + i * lineHeight);
+      }
+    }
+
+    // Footer Signature
+    ctx.fillStyle = t.accent;
+    ctx.font = '600 30px "Noto Serif Devanagari", serif';
+    ctx.fillText('— अवधेश उत्तराखंडी', W / 2, H - 155);
+
+    ctx.fillStyle = t.muted;
+    ctx.font = '500 22px Inter, sans-serif';
+    ctx.fillText('@Awadheshuttrakhandi  ·  awadheshuttrakhandi.github.io', W / 2, H - 110);
+  }
+
+  function openInstagramStudio(poem) {
+    activeIgPoem = poem;
+    const themeSel = document.getElementById('ig-theme');
+    const capEl = document.getElementById('ig-caption');
+    const theme = themeSel ? themeSel.value : 'midnight';
+    renderInstagramCard(poem, theme);
+
+    if (capEl) {
+      const preview = (poem.content || '').split('\n').slice(0, 4).join('\n');
+      capEl.value =
+        `${poem.title}\n\n${preview}\n\n— अवधेश उत्तराखंडी (@awadheshuttrakhandi)\nपूरी कविता वेबसाइट पर पढ़ें (Link in Bio) 🏔️✍️\n\n` +
+        `#AwadheshUttrakhandi #HindiPoetry #HindiKavita #Uttarakhand #PahadiPoetry #Shayari #HindiLiterature #Kavita`;
+    }
+    openModal('ig-modal');
+  }
+
+  function bindInstagramEvents() {
+    const themeSel = document.getElementById('ig-theme');
+    const copyBtn = document.getElementById('ig-copy-caption');
+    const dlBtn = document.getElementById('ig-download-png');
+    const capEl = document.getElementById('ig-caption');
+
+    if (themeSel) {
+      themeSel.addEventListener('change', () => {
+        if (activeIgPoem) renderInstagramCard(activeIgPoem, themeSel.value);
+      });
+    }
+    if (copyBtn && capEl) {
+      copyBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(capEl.value);
+          showToast('Instagram caption & hashtags copied!');
+        } catch {
+          showToast('Copy failed', true);
+        }
+      });
+    }
+    if (dlBtn) {
+      dlBtn.addEventListener('click', () => {
+        const canvas = document.getElementById('ig-canvas');
+        if (!canvas || !activeIgPoem) return;
+        const link = document.createElement('a');
+        const safeName = (activeIgPoem.title || 'poem').replace(/[^\w\u0900-\u097F-]+/g, '-');
+        link.download = `${safeName}-instagram.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('Instagram PNG downloaded!');
+      });
+    }
+  }
+
   async function init() {
     bindEvents();
+    bindInstagramEvents();
 
     if (!window.SUPABASE_CONFIG || !window.SUPABASE_CONFIG.isConfigured()) {
       els.configWarning.classList.remove('hidden');
