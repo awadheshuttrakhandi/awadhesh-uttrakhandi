@@ -55,6 +55,12 @@
       </div>
       <div class="topbar-right">
         <span id="admin-email-badge" class="admin-badge"></span>
+        <select id="admin-theme-select" class="select-input" style="padding:6px 10px;font-size:0.8rem;" title="Studio Theme">
+          <option value="royal-gold">✦ Royal Gold</option>
+          <option value="himalayan-forest">🌲 Himalayan Forest</option>
+          <option value="warm-parchment">📜 Warm Parchment</option>
+          <option value="midnight-blue">🌌 Midnight Blue</option>
+        </select>
         <button id="open-book-btn" class="btn btn-gold btn-sm" title="Export Poetry Book PDF with Front/Back Cover & Index">📖 Book PDF</button>
         <button id="export-backup-btn" class="btn btn-outline btn-sm" title="Download JSON backup of all poems & stories">⬇ Backup</button>
         <a href="../index.html" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">View Site ↗</a>
@@ -63,6 +69,23 @@
     </header>
 
     <div class="studio-container">
+      <!-- Literary Welcome & Monthly Goal Banner -->
+      <section class="studio-welcome" aria-label="Studio Welcome">
+        <div class="sw-left">
+          <span class="quill-anim">✒️</span>
+          <div>
+            <h2 id="studio-greeting" class="sw-title">नमस्कार अवधेश जी</h2>
+            <p class="sw-sub">आपका काव्य स्टूडियो तैयार है — आज कुछ नया रचें।</p>
+          </div>
+        </div>
+        <div class="sw-goal">
+          <div class="sw-goal-head">
+            <span>Monthly Writing Goal</span>
+            <strong id="goal-progress-text">0 / 10 poems</strong>
+          </div>
+          <div class="an-bar-track"><div id="goal-progress-bar" class="an-bar-fill" style="width:0%"></div></div>
+        </div>
+      </section>
       <!-- Stats Grid -->
       <section class="stats-grid" aria-label="Dashboard Statistics">
         <div class="stat-card">
@@ -89,6 +112,7 @@
         <button class="tab-btn" data-tab="stories">Stories · कहानियाँ</button>
         <button class="tab-btn" data-tab="submissions">Submissions · पाठकों की कविताएँ <span id="sub-badge" class="badge hidden">0</span></button>
         <button class="tab-btn" data-tab="analytics">📊 Analytics · आँकड़े</button>
+        <button class="tab-btn" data-tab="settings">⚙️ Site Settings</button>
       </nav>
 
       <!-- ── POEMS TAB ── -->
@@ -189,6 +213,52 @@
           <h3>Recent Reader Comments · हालिया टिप्पणियाँ</h3>
           <div id="an-comments-list" class="an-list"></div>
         </div>
+      </section>
+
+      <!-- ── SITE SETTINGS TAB ── -->
+      <section id="tab-settings" class="tab-panel hidden">
+        <div class="panel-header">
+          <h2>Live Website Decoration & Controls · सेटिंग्स</h2>
+        </div>
+        <form id="site-settings-form" class="an-panel editor-form">
+          <div class="field">
+            <label for="set-announcement">Homepage Announcement Banner (Optional)</label>
+            <input type="text" id="set-announcement" placeholder="e.g. ✨ नया काव्य संग्रह 'हिमालय की गोद से' अब पढ़ें!" />
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="set-ambient">Homepage Visual Atmosphere Effect</label>
+              <select id="set-ambient">
+                <option value="fireflies">✨ Golden Fireflies (Recommended)</option>
+                <option value="snow">❄️ Himalayan Snowfall</option>
+                <option value="sparkles">🎆 Festive Sparkles</option>
+                <option value="none">Off (Clean)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="set-poem-day">Poem of the Day (आज की विशेष कविता)</label>
+              <select id="set-poem-day">
+                <option value="auto">Auto Select Daily</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="set-monthly-goal">Monthly Writing Goal (Poems)</label>
+              <input type="number" id="set-monthly-goal" min="1" max="100" value="10" />
+            </div>
+            <div class="field" style="justify-content:flex-end;">
+              <label class="checkbox-field">
+                <input type="checkbox" id="set-allow-subs" checked />
+                <span>Allow Visitors to Share Poems (✍ Share Poem)</span>
+              </label>
+            </div>
+          </div>
+          <div class="modal-actions">
+            <div class="spacer"></div>
+            <button type="submit" class="btn btn-gold">💾 Save Live Site Settings</button>
+          </div>
+        </form>
       </section>
     </div>
   </div>
@@ -369,17 +439,57 @@
           <canvas id="ig-canvas" width="1080" height="1350"></canvas>
         </div>
         <div class="ig-controls">
+          <div class="form-row">
+            <div class="field">
+              <label for="ig-theme">Card Theme (6 Styles)</label>
+              <select id="ig-theme">
+                <option value="midnight">Midnight Gold</option>
+                <option value="himalaya">Himalayan Deep</option>
+                <option value="ivory">Warm Ivory Paper</option>
+                <option value="saffron">Saffron Dusk</option>
+                <option value="emerald">Forest Emerald</option>
+                <option value="crimson">Royal Crimson</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="ig-border">Border Frame</label>
+              <select id="ig-border">
+                <option value="double">Double Classic</option>
+                <option value="single">Single Minimal</option>
+                <option value="corners">Corner Ornaments</option>
+                <option value="none">Clean (No Border)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="ig-align">Text Alignment</label>
+              <select id="ig-align">
+                <option value="center">Center</option>
+                <option value="left">Left</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="ig-font-size">Font Size</label>
+              <select id="ig-font-size">
+                <option value="auto">Auto Fit</option>
+                <option value="30">Small (30px)</option>
+                <option value="36">Medium (36px)</option>
+                <option value="42">Large (42px)</option>
+              </select>
+            </div>
+          </div>
           <div class="field">
-            <label for="ig-theme">Card Theme</label>
-            <select id="ig-theme">
-              <option value="midnight">Midnight Gold (Black & Gold)</option>
-              <option value="himalaya">Himalayan Deep (Teal & Gold)</option>
-              <option value="ivory">Warm Ivory Paper</option>
-            </select>
+            <label for="ig-bg-img">Background Photo URL (Optional)</label>
+            <input type="url" id="ig-bg-img" placeholder="https://example.com/mountain.jpg" />
+          </div>
+          <div class="field">
+            <label for="ig-signature">Author Signature</label>
+            <input type="text" id="ig-signature" value="— अवधेश उत्तराखंडी" />
           </div>
           <div class="field">
             <label for="ig-caption">Instagram Caption & Hashtags</label>
-            <textarea id="ig-caption" rows="8"></textarea>
+            <textarea id="ig-caption" rows="5"></textarea>
           </div>
           <div class="ig-btn-stack">
             <button type="button" id="ig-copy-caption" class="btn btn-outline btn-full">📋 Copy Caption & Hashtags</button>
@@ -421,14 +531,61 @@
             <img id="book-back-preview" class="editor-img-preview" src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=1200&q=85" alt="Back cover" />
           </div>
         </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="book-theme">Book Paper & Cover Theme</label>
+            <select id="book-theme">
+              <option value="royal-ivory">Royal Ivory & Gold (Classic)</option>
+              <option value="dark-collector">Dark Collector's Edition</option>
+              <option value="himalayan">Himalayan Mist (Slate & Gold)</option>
+              <option value="parchment">Vintage Parchment (Sepia)</option>
+              <option value="minimal-white">Minimal Print White</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="book-page-size">Page Size</label>
+            <select id="book-page-size">
+              <option value="A4">A4 Standard</option>
+              <option value="A5">A5 Pocket Poetry Book</option>
+              <option value="letter">US Letter</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="book-font-size">Poem Text Size</label>
+            <select id="book-font-size">
+              <option value="12pt">Compact (12pt)</option>
+              <option value="13.5pt" selected>Balanced (13.5pt)</option>
+              <option value="15pt">Large Print (15pt)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="book-align">Poem Alignment</label>
+            <select id="book-align">
+              <option value="center">Center (Classic Poetry)</option>
+              <option value="left">Left Aligned</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="book-dedication">Dedication / समर्पण Page (Optional)</label>
+          <input type="text" id="book-dedication" placeholder="e.g. माँ दूनागिरी एवं उत्तराखंड की पावन धरती को समर्पित…" />
+        </div>
         <div class="field">
           <label for="book-back-bio">Back Cover Author Bio</label>
           <textarea id="book-back-bio" rows="3">मुझे साहित्य पढ़ना और कविता लिखना अत्यंत प्रिय है। हिमालय की गोद, उत्तराखंड की पहाड़ियाँ, भक्ति, प्रेम और जीवन के अनुभव मेरी रचनाओं की आत्मा हैं।</textarea>
         </div>
-        <label class="checkbox-field">
-          <input type="checkbox" id="book-include-index" checked />
-          <span>Include Table of Contents / Index Page (अनुक्रमणिका)</span>
-        </label>
+        <div class="form-row">
+          <label class="checkbox-field">
+            <input type="checkbox" id="book-include-index" checked />
+            <span>Include Index Page (अनुक्रमणिका)</span>
+          </label>
+          <label class="checkbox-field">
+            <input type="checkbox" id="book-include-stories" />
+            <span>Include Published Stories Too</span>
+          </label>
+        </div>
         <div class="modal-actions">
           <button type="button" class="btn btn-ghost" data-close="book-modal">Cancel</button>
           <div class="spacer"></div>
