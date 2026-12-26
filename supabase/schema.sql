@@ -279,3 +279,41 @@ create policy "Only admin can delete comments"
   for delete
   to authenticated
   using ((auth.jwt() ->> 'email') = 'awadheshuttrakhandi@gmail.com');
+
+-- ── 9. LIVE SITE SETTINGS TABLE ─────────────────────────────
+create table if not exists public.site_settings (
+  id text primary key default 'main',
+  announcement text default '',
+  ambient_effect text not null default 'fireflies' check (ambient_effect in ('none', 'fireflies', 'snow', 'sparkles')),
+  poem_of_day text default 'auto',
+  monthly_goal integer not null default 10,
+  allow_submissions boolean not null default true,
+  admin_theme text not null default 'royal-gold',
+  updated_at timestamptz not null default now()
+);
+
+alter table public.site_settings enable row level security;
+grant select on public.site_settings to anon, authenticated;
+grant insert, update on public.site_settings to authenticated;
+
+drop policy if exists "Public can read site settings" on public.site_settings;
+drop policy if exists "Only admin can insert site settings" on public.site_settings;
+drop policy if exists "Only admin can update site settings" on public.site_settings;
+
+create policy "Public can read site settings"
+  on public.site_settings
+  for select
+  to anon, authenticated
+  using (true);
+
+create policy "Only admin can insert site settings"
+  on public.site_settings
+  for insert
+  to authenticated
+  with check ((auth.jwt() ->> 'email') = 'awadheshuttrakhandi@gmail.com');
+
+create policy "Only admin can update site settings"
+  on public.site_settings
+  for update
+  to authenticated
+  using ((auth.jwt() ->> 'email') = 'awadheshuttrakhandi@gmail.com');
