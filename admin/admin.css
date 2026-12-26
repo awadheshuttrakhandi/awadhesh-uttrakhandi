@@ -497,6 +497,102 @@ body {
   background: linear-gradient(90deg, var(--gold), var(--gold-bright));
 }
 
+body[data-theme="himalayan-forest"] {
+  --bg: #05120e;
+  --bg-elevated: #0a1f18;
+  --bg-card: #0f2920;
+  --gold: #78c89e;
+  --gold-bright: #a8e6c5;
+  --border: rgba(120, 200, 158, 0.22);
+  --border-strong: rgba(120, 200, 158, 0.48);
+  background: radial-gradient(circle at top, #0c261d 0%, var(--bg) 60%);
+}
+
+body[data-theme="midnight-blue"] {
+  --bg: #050a14;
+  --bg-elevated: #0a1324;
+  --bg-card: #0f1b30;
+  --gold: #8ab4f8;
+  --gold-bright: #bad4ff;
+  --border: rgba(138, 180, 248, 0.22);
+  --border-strong: rgba(138, 180, 248, 0.48);
+  background: radial-gradient(circle at top, #0f1e38 0%, var(--bg) 60%);
+}
+
+body[data-theme="warm-parchment"] {
+  --bg: #f3eadc;
+  --bg-elevated: #fbf6ed;
+  --bg-card: #ffffff;
+  --ivory: #241e18;
+  --muted: #6c5f52;
+  --gold: #9c6b3b;
+  --gold-bright: #7a4d22;
+  --border: rgba(122, 77, 34, 0.22);
+  --border-strong: rgba(122, 77, 34, 0.45);
+  background: radial-gradient(circle at top, #fbf6ed 0%, #eadec9 70%);
+}
+
+.studio-welcome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding: 18px 22px;
+  margin-bottom: 22px;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, rgba(212, 165, 116, 0.12), rgba(14, 14, 19, 0.6));
+  border: 1px solid var(--border-strong);
+}
+
+.sw-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.quill-anim {
+  font-size: 1.85rem;
+  display: inline-block;
+  animation: quillFloat 3s ease-in-out infinite;
+}
+
+@keyframes quillFloat {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-4px) rotate(4deg); }
+}
+
+.sw-title {
+  font-family: var(--font-hindi);
+  font-size: 1.25rem;
+  color: var(--gold-bright);
+  line-height: 1.2;
+}
+
+.sw-sub {
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+.sw-goal {
+  min-width: 240px;
+  flex: 0 1 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sw-goal-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.sw-goal-head strong {
+  color: var(--gold-bright);
+}
+
 .an-row-item {
   display: flex;
   align-items: center;
