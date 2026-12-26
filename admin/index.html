@@ -316,6 +316,40 @@
     </div>
   </div>
 
+  <!-- ══════════════ INSTAGRAM POST GENERATOR MODAL ══════════════ -->
+  <div id="ig-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ig-modal-title">
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <h3 id="ig-modal-title">📸 Instagram Post Studio (1080×1350)</h3>
+        <button class="modal-close" data-close="ig-modal" aria-label="Close">✕</button>
+      </div>
+      <div class="ig-studio-grid">
+        <div class="ig-canvas-wrap">
+          <canvas id="ig-canvas" width="1080" height="1350"></canvas>
+        </div>
+        <div class="ig-controls">
+          <div class="field">
+            <label for="ig-theme">Card Theme</label>
+            <select id="ig-theme">
+              <option value="midnight">Midnight Gold (Black & Gold)</option>
+              <option value="himalaya">Himalayan Deep (Teal & Gold)</option>
+              <option value="ivory">Warm Ivory Paper</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ig-caption">Instagram Caption & Hashtags</label>
+            <textarea id="ig-caption" rows="8"></textarea>
+          </div>
+          <div class="ig-btn-stack">
+            <button type="button" id="ig-copy-caption" class="btn btn-outline btn-full">📋 Copy Caption & Hashtags</button>
+            <button type="button" id="ig-download-png" class="btn btn-gold btn-full">⬇ Download Instagram PNG</button>
+            <a href="https://www.instagram.com/" target="_blank" rel="noopener" class="btn btn-ghost btn-full">Open Instagram ↗</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ══════════════ DELETE CONFIRMATION MODAL ══════════════ -->
   <div id="delete-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="delete-title">
     <div class="modal-card modal-sm">
