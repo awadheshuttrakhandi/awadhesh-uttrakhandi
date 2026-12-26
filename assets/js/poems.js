@@ -767,13 +767,6 @@
         await loadModalComments(activePoemKey);
       });
     }
-
-    // Auto-open poem if ?poem=... is in URL
-    const params = new URLSearchParams(window.location.search);
-    const deepPoem = params.get('poem');
-    if (deepPoem && typeof global.openMod === 'function') {
-      setTimeout(() => global.openMod(deepPoem), 600);
-    }
   }
 
   document.addEventListener('DOMContentLoaded', () => {
