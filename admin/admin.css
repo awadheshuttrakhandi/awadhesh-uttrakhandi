@@ -400,6 +400,49 @@ body {
   border-color: var(--gold);
 }
 
+/* ── INSTAGRAM POST STUDIO MODAL ── */
+.ig-studio-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.ig-canvas-wrap {
+  background: #040508;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  display: flex;
+  justify-content: center;
+}
+
+.ig-canvas-wrap canvas {
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  border-radius: 8px;
+  display: block;
+}
+
+.ig-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ig-btn-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+@media (max-width: 720px) {
+  .ig-studio-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .tb-select {
   background: var(--bg);
   color: var(--ivory);
