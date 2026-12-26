@@ -130,12 +130,13 @@
   async function loadAllContent() {
     if (!state.client) return;
     try {
-      const [poemsRes, storiesRes, subsRes, statsRes, commentsRes] = await Promise.all([
+      const [poemsRes, storiesRes, subsRes, statsRes, commentsRes, settingsRes] = await Promise.all([
         state.client.from('poems').select('*').order('created_at', { ascending: false }),
         state.client.from('stories').select('*').order('created_at', { ascending: false }),
         state.client.from('poem_submissions').select('*').order('created_at', { ascending: false }),
         state.client.from('poem_stats').select('*'),
-        state.client.from('poem_comments').select('*').order('created_at', { ascending: false }).limit(25)
+        state.client.from('poem_comments').select('*').order('created_at', { ascending: false }).limit(25),
+        state.client.from('site_settings').select('*').eq('id', 'main').maybeSingle()
       ]);
 
       if (poemsRes.error) throw poemsRes.error;
@@ -146,12 +147,16 @@
       state.submissions = (subsRes && !subsRes.error && subsRes.data) ? subsRes.data : [];
       state.stats = (statsRes && !statsRes.error && statsRes.data) ? statsRes.data : [];
       state.comments = (commentsRes && !commentsRes.error && commentsRes.data) ? commentsRes.data : [];
+      state.settings = (settingsRes && !settingsRes.error && settingsRes.data) ? settingsRes.data : {
+        id: 'main', announcement: '', ambient_effect: 'fireflies', poem_of_day: 'auto', monthly_goal: 10, allow_submissions: true, admin_theme: 'royal-gold'
+      };
 
       updateStats();
       renderPoems();
       renderStories();
       renderSubmissions();
       renderAnalytics();
+      populateSiteSettings();
     } catch (err) {
       console.error(err);
       showToast(err.message || 'Failed to load content from Supabase', true);
@@ -458,6 +463,8 @@
         if (subTab) subTab.classList.toggle('hidden', target !== 'submissions');
         const anTab = document.getElementById('tab-analytics');
         if (anTab) anTab.classList.toggle('hidden', target !== 'analytics');
+        const setTab = document.getElementById('tab-settings');
+        if (setTab) setTab.classList.toggle('hidden', target !== 'settings');
       });
     });
 
@@ -1186,21 +1193,124 @@
     return wrapped;
   }
 
-  function renderInstagramCard(poem, themeKey) {
+  function renderInstagramCard(poem) {
     const canvas = document.getElementById('ig-canvas');
     if (!canvas || !poem) return;
     const ctx = canvas.getContext('2d');
     const W = 1080;
     const H = 1350;
 
+    const themeKey = document.getElementById('ig-theme')?.value || 'midnight';
+    const borderStyle = document.getElementById('ig-border')?.value || 'double';
+    const align = document.getElementById('ig-align')?.value || 'center';
+    const fontSizeOpt = document.getElementById('ig-font-size')?.value || 'auto';
+    const bgImgUrl = document.getElementById('ig-bg-img')?.value.trim() || '';
+    const signature = document.getElementById('ig-signature')?.value.trim() || '— अवधेश उत्तराखंडी';
+
     const themes = {
       midnight: { bg1: '#05070c', bg2: '#141118', accent: '#d4a574', accent2: '#f4d399', text: '#f5efe6', muted: '#a69d90' },
       himalaya: { bg1: '#04141d', bg2: '#0b2c3b', accent: '#d4a574', accent2: '#f4d399', text: '#f5efe6', muted: '#9fb4be' },
-      ivory: { bg1: '#f6efe4', bg2: '#e9decb', accent: '#9c6b3b', accent2: '#7a4d22', text: '#1d1a16', muted: '#6b5e50' }
+      ivory: { bg1: '#f6efe4', bg2: '#e9decb', accent: '#9c6b3b', accent2: '#7a4d22', text: '#1d1a16', muted: '#6b5e50' },
+      saffron: { bg1: '#1a0c06', bg2: '#35180c', accent: '#f4a261', accent2: '#ffd1a1', text: '#fff5eb', muted: '#cbb49f' },
+      emerald: { bg1: '#051610', bg2: '#0d2d22', accent: '#5cb88a', accent2: '#b6f0d0', text: '#effaf4', muted: '#9ec5b2' },
+      crimson: { bg1: '#18060c', bg2: '#330c18', accent: '#e88b98', accent2: '#ffd0d7', text: '#fff2f4', muted: '#caa5ac' }
     };
     const t = themes[themeKey] || themes.midnight;
 
-    // Background
+    const drawForeground = () => {
+      // Subtle radial glow
+      const glow = ctx.createRadialGradient(W / 2, H * 0.38, 60, W / 2, H * 0.38, 520);
+      glow.addColorStop(0, 'rgba(212, 165, 116, 0.12)');
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+
+      // Border Style
+      if (borderStyle === 'double' || borderStyle === 'single') {
+        ctx.strokeStyle = t.accent;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(48, 48, W - 96, H - 96);
+      }
+      if (borderStyle === 'double') {
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(64, 64, W - 128, H - 128);
+        ctx.globalAlpha = 1;
+      }
+      if (borderStyle === 'corners') {
+        ctx.fillStyle = t.accent;
+        ctx.font = '600 36px serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('✦', 72, 86);
+        ctx.fillText('✦', W - 72, 86);
+        ctx.fillText('✦', 72, H - 64);
+        ctx.fillText('✦', W - 72, H - 64);
+      }
+
+      const xPos = align === 'left' ? 115 : W / 2;
+      ctx.textAlign = align;
+
+      // Top ornament & category
+      ctx.fillStyle = t.accent2;
+      ctx.font = '600 26px "Noto Serif Devanagari", serif';
+      ctx.fillText(`✦  ${poem.category || 'काव्य'}  ✦`, xPos, 145);
+
+      // Title
+      ctx.fillStyle = t.accent2;
+      ctx.font = '700 54px "Noto Serif Devanagari", "Cormorant Garamond", serif';
+      const titleLines = wrapCanvasLines(ctx, poem.title, W - 230);
+      let y = 235;
+      titleLines.slice(0, 2).forEach((tl) => {
+        ctx.fillText(tl, xPos, y);
+        y += 68;
+      });
+
+      // Divider
+      ctx.strokeStyle = t.accent;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (align === 'left') {
+        ctx.moveTo(115, y + 8);
+        ctx.lineTo(360, y + 8);
+      } else {
+        ctx.moveTo(W / 2 - 140, y + 8);
+        ctx.lineTo(W / 2 + 140, y + 8);
+      }
+      ctx.stroke();
+
+      // Poem Body
+      let fontSize = fontSizeOpt === 'auto' ? 36 : Number(fontSizeOpt);
+      ctx.font = `400 ${fontSize}px "Noto Serif Devanagari", serif`;
+      let bodyLines = wrapCanvasLines(ctx, poem.content, W - 230);
+      if (fontSizeOpt === 'auto' && bodyLines.length > 14) {
+        fontSize = 30;
+        ctx.font = `400 ${fontSize}px "Noto Serif Devanagari", serif`;
+        bodyLines = wrapCanvasLines(ctx, poem.content, W - 210);
+      }
+      const lineHeight = Math.round(fontSize * 1.65);
+      const maxBodyLines = Math.min(bodyLines.length, 16);
+      const bodyStartY = y + 80;
+
+      ctx.fillStyle = t.text;
+      for (let i = 0; i < maxBodyLines; i++) {
+        const lineText = bodyLines[i];
+        if (lineText) {
+          ctx.fillText(lineText, xPos, bodyStartY + i * lineHeight);
+        }
+      }
+
+      // Footer Signature
+      ctx.textAlign = 'center';
+      ctx.fillStyle = t.accent;
+      ctx.font = '600 30px "Noto Serif Devanagari", serif';
+      ctx.fillText(signature, W / 2, H - 155);
+
+      ctx.fillStyle = t.muted;
+      ctx.font = '500 20px Inter, sans-serif';
+      ctx.fillText('@Awadheshuttrakhandi · awadheshuttrakhandi.github.io/awadhesh-uttrakhandi/', W / 2, H - 110);
+    };
+
+    // Base Gradient
     const grad = ctx.createLinearGradient(0, 0, W, H);
     grad.addColorStop(0, t.bg1);
     grad.addColorStop(0.5, t.bg2);
@@ -1208,83 +1318,26 @@
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
-    // Subtle radial glow
-    const glow = ctx.createRadialGradient(W / 2, H * 0.38, 60, W / 2, H * 0.38, 520);
-    glow.addColorStop(0, 'rgba(212, 165, 116, 0.12)');
-    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, W, H);
-
-    // Double antique border
-    ctx.strokeStyle = t.accent;
-    ctx.lineWidth = 3;
-    ctx.strokeRect(48, 48, W - 96, H - 96);
-    ctx.globalAlpha = 0.45;
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(64, 64, W - 128, H - 128);
-    ctx.globalAlpha = 1;
-
-    // Top ornament & category
-    ctx.textAlign = 'center';
-    ctx.fillStyle = t.accent2;
-    ctx.font = '600 26px "Noto Serif Devanagari", serif';
-    ctx.fillText(`✦  ${poem.category || 'काव्य'}  ✦`, W / 2, 145);
-
-    // Title
-    ctx.fillStyle = t.accent2;
-    ctx.font = '700 54px "Noto Serif Devanagari", "Cormorant Garamond", serif';
-    const titleLines = wrapCanvasLines(ctx, poem.title, W - 220);
-    let y = 235;
-    titleLines.slice(0, 2).forEach((tl) => {
-      ctx.fillText(tl, W / 2, y);
-      y += 68;
-    });
-
-    // Divider
-    ctx.strokeStyle = t.accent;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(W / 2 - 140, y + 8);
-    ctx.lineTo(W / 2 + 140, y + 8);
-    ctx.stroke();
-
-    // Poem Body (auto-fit font size)
-    let fontSize = 36;
-    ctx.font = `400 ${fontSize}px "Noto Serif Devanagari", serif`;
-    let bodyLines = wrapCanvasLines(ctx, poem.content, W - 220);
-    if (bodyLines.length > 14) {
-      fontSize = 30;
-      ctx.font = `400 ${fontSize}px "Noto Serif Devanagari", serif`;
-      bodyLines = wrapCanvasLines(ctx, poem.content, W - 200);
+    if (bgImgUrl) {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        ctx.drawImage(img, 0, 0, W, H);
+        ctx.fillStyle = themeKey === 'ivory' ? 'rgba(246, 239, 228, 0.78)' : 'rgba(5, 8, 16, 0.72)';
+        ctx.fillRect(0, 0, W, H);
+        drawForeground();
+      };
+      img.onerror = drawForeground;
+      img.src = bgImgUrl;
+    } else {
+      drawForeground();
     }
-    const lineHeight = Math.round(fontSize * 1.65);
-    const maxBodyLines = Math.min(bodyLines.length, 16);
-    const bodyStartY = y + 80;
-
-    ctx.fillStyle = t.text;
-    for (let i = 0; i < maxBodyLines; i++) {
-      const lineText = bodyLines[i];
-      if (lineText) {
-        ctx.fillText(lineText, W / 2, bodyStartY + i * lineHeight);
-      }
-    }
-
-    // Footer Signature
-    ctx.fillStyle = t.accent;
-    ctx.font = '600 30px "Noto Serif Devanagari", serif';
-    ctx.fillText('— अवधेश उत्तराखंडी', W / 2, H - 155);
-
-    ctx.fillStyle = t.muted;
-    ctx.font = '500 20px Inter, sans-serif';
-    ctx.fillText('@Awadheshuttrakhandi · awadheshuttrakhandi.github.io/awadhesh-uttrakhandi/', W / 2, H - 110);
   }
 
   function openInstagramStudio(poem) {
     activeIgPoem = poem;
-    const themeSel = document.getElementById('ig-theme');
     const capEl = document.getElementById('ig-caption');
-    const theme = themeSel ? themeSel.value : 'midnight';
-    renderInstagramCard(poem, theme);
+    renderInstagramCard(poem);
 
     if (capEl) {
       const preview = (poem.content || '').split('\n').slice(0, 4).join('\n');
@@ -1296,16 +1349,17 @@
   }
 
   function bindInstagramEvents() {
-    const themeSel = document.getElementById('ig-theme');
+    ['ig-theme', 'ig-border', 'ig-align', 'ig-font-size', 'ig-bg-img', 'ig-signature'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener(el.tagName === 'INPUT' ? 'input' : 'change', () => {
+          if (activeIgPoem) renderInstagramCard(activeIgPoem);
+        });
+      }
+    });
     const copyBtn = document.getElementById('ig-copy-caption');
     const dlBtn = document.getElementById('ig-download-png');
     const capEl = document.getElementById('ig-caption');
-
-    if (themeSel) {
-      themeSel.addEventListener('change', () => {
-        if (activeIgPoem) renderInstagramCard(activeIgPoem, themeSel.value);
-      });
-    }
     if (copyBtn && capEl) {
       copyBtn.addEventListener('click', async () => {
         try {
@@ -1459,9 +1513,33 @@
         const backImg = backInp?.value.trim() || '';
         const backBio = document.getElementById('book-back-bio')?.value.trim() || '';
         const includeIdx = document.getElementById('book-include-index')?.checked;
+        const includeStories = document.getElementById('book-include-stories')?.checked;
+        const bookThemeKey = document.getElementById('book-theme')?.value || 'royal-ivory';
+        const pageSize = document.getElementById('book-page-size')?.value || 'A4';
+        const fontSize = document.getElementById('book-font-size')?.value || '13.5pt';
+        const align = document.getElementById('book-align')?.value || 'center';
+        const dedication = document.getElementById('book-dedication')?.value.trim() || '';
 
-        const indexOffset = includeIdx ? 2 : 1;
-        const tocRows = list
+        const bookThemes = {
+          'royal-ivory': { bg: '#fbf7f0', ink: '#1f1b18', heading: '#3c2612', accent: '#9c6b3b', muted: '#736252', coverBg: '#07090f' },
+          'dark-collector': { bg: '#0b0d14', ink: '#f5efe6', heading: '#f4d399', accent: '#d4a574', muted: '#a69d90', coverBg: '#05070c' },
+          'himalayan': { bg: '#eef3f7', ink: '#16242f', heading: '#0f2f44', accent: '#2c698d', muted: '#546b7c', coverBg: '#061824' },
+          'parchment': { bg: '#f2e6cf', ink: '#2c2115', heading: '#5c3415', accent: '#8f5222', muted: '#6b533e', coverBg: '#1c1108' },
+          'minimal-white': { bg: '#ffffff', ink: '#18181b', heading: '#111111', accent: '#52525b', muted: '#71717a', coverBg: '#111115' }
+        };
+        const bt = bookThemes[bookThemeKey] || bookThemes['royal-ivory'];
+        const pageDims = pageSize === 'A5' ? { w: '148mm', h: '210mm' } : pageSize === 'letter' ? { w: '215.9mm', h: '279.4mm' } : { w: '210mm', h: '297mm' };
+
+        const items = [...list.map((p) => ({ ...p, kind: 'कविता' }))];
+        if (includeStories && state.stories.length > 0) {
+          const pubStories = state.stories.filter((s) => s.status === 'published');
+          (pubStories.length > 0 ? pubStories : state.stories).forEach((s) => {
+            items.push({ ...s, category: 'कहानी', kind: 'कहानी' });
+          });
+        }
+
+        const indexOffset = (includeIdx ? 1 : 0) + (dedication ? 1 : 0) + 1;
+        const tocRows = items
           .map(
             (p, i) => `
             <tr>
@@ -1474,12 +1552,12 @@
           )
           .join('');
 
-        const poemPages = list
+        const poemPages = items
           .map(
             (p, i) => `
             <section class="book-page poem-page">
               <div class="pg-head"><span>${escapeHtml(bookTitle)}</span><span>${escapeHtml(p.category)}</span></div>
-              <div class="poem-num">कविता ${i + 1}</div>
+              <div class="poem-num">${escapeHtml(p.kind)} ${i + 1}</div>
               <h2 class="poem-h">${escapeHtml(p.title)}</h2>
               ${p.description ? `<p class="poem-sub">${escapeHtml(p.description)}</p>` : ''}
               <div class="poem-body">${escapeHtml(p.content)}</div>
@@ -1496,38 +1574,40 @@
   <title>${escapeHtml(bookTitle)} — E-Book</title>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Noto+Serif+Devanagari:wght@400;600;700&display=swap" rel="stylesheet" />
   <style>
-    @page { size: A4; margin: 0; }
+    @page { size: ${pageSize}; margin: 0; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: 'Noto Serif Devanagari', 'Cormorant Garamond', serif; background: #111; color: #1b1815; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .book-page { width: 210mm; min-height: 297mm; margin: 0 auto; page-break-after: always; position: relative; overflow: hidden; }
-    .cover-page { background: #07090f; color: #f5efe6; display: flex; flex-direction: column; justify-content: flex-end; padding: 28mm 22mm; }
+    body { font-family: 'Noto Serif Devanagari', 'Cormorant Garamond', serif; background: #111; color: ${bt.ink}; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .book-page { width: ${pageDims.w}; min-height: ${pageDims.h}; margin: 0 auto; page-break-after: always; position: relative; overflow: hidden; }
+    .cover-page { background: ${bt.coverBg}; color: #f5efe6; display: flex; flex-direction: column; justify-content: flex-end; padding: 26mm 20mm; }
     .cover-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.48; }
     .cover-grad { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5,8,16,0.35) 0%, rgba(5,8,16,0.88) 70%, #050810 100%); }
-    .cover-border { position: absolute; inset: 12mm; border: 2px solid #d4a574; pointer-events: none; z-index: 2; }
+    .cover-border { position: absolute; inset: 11mm; border: 2px solid #d4a574; pointer-events: none; z-index: 2; }
     .cover-content { position: relative; z-index: 3; text-align: center; }
     .cover-eyebrow { letter-spacing: 0.25em; font-size: 11pt; color: #d4a574; margin-bottom: 10px; text-transform: uppercase; }
-    .cover-title { font-size: 32pt; color: #f4d399; line-height: 1.2; margin-bottom: 12px; }
-    .cover-sub { font-size: 14pt; color: #e2d8ca; margin-bottom: 24px; }
-    .cover-author { font-size: 16pt; color: #d4a574; border-top: 1px solid rgba(212,165,116,0.5); display: inline-block; padding-top: 12px; }
+    .cover-title { font-size: 30pt; color: #f4d399; line-height: 1.2; margin-bottom: 12px; }
+    .cover-sub { font-size: 13pt; color: #e2d8ca; margin-bottom: 24px; }
+    .cover-author { font-size: 15pt; color: #d4a574; border-top: 1px solid rgba(212,165,116,0.5); display: inline-block; padding-top: 12px; }
 
-    .toc-page, .poem-page { background: #fbf7f0; padding: 22mm 20mm; display: flex; flex-direction: column; }
-    .toc-h { font-size: 24pt; color: #7a4d22; text-align: center; margin-bottom: 18px; border-bottom: 2px solid #d4a574; padding-bottom: 10px; }
-    .toc-table { width: 100%; border-collapse: collapse; font-size: 11.5pt; }
-    .toc-table td { padding: 8px 6px; border-bottom: 1px dashed rgba(122,77,34,0.28); }
-    .toc-num { width: 38px; color: #9c6b3b; font-weight: 700; }
-    .toc-cat { color: #6b5e50; font-size: 10pt; text-align: right; padding-right: 14px; }
-    .toc-pg { width: 40px; text-align: right; font-weight: 700; color: #7a4d22; }
+    .toc-page, .poem-page, .ded-page { background: ${bt.bg}; color: ${bt.ink}; padding: 20mm 18mm; display: flex; flex-direction: column; }
+    .ded-page { justify-content: center; align-items: center; text-align: center; }
+    .ded-text { font-size: 15pt; font-style: italic; color: ${bt.heading}; max-width: 120mm; line-height: 2; }
+    .toc-h { font-size: 22pt; color: ${bt.heading}; text-align: center; margin-bottom: 18px; border-bottom: 2px solid ${bt.accent}; padding-bottom: 10px; }
+    .toc-table { width: 100%; border-collapse: collapse; font-size: 11pt; }
+    .toc-table td { padding: 7px 6px; border-bottom: 1px dashed ${bt.accent}55; }
+    .toc-num { width: 38px; color: ${bt.accent}; font-weight: 700; }
+    .toc-cat { color: ${bt.muted}; font-size: 9.5pt; text-align: right; padding-right: 14px; }
+    .toc-pg { width: 40px; text-align: right; font-weight: 700; color: ${bt.heading}; }
 
-    .pg-head { display: flex; justify-content: space-between; font-size: 9.5pt; color: #8c7a66; border-bottom: 1px solid rgba(212,165,116,0.4); padding-bottom: 6px; margin-bottom: 18mm; }
-    .poem-num { font-size: 10pt; color: #9c6b3b; letter-spacing: 0.14em; text-align: center; margin-bottom: 6px; }
-    .poem-h { font-size: 24pt; color: #3c2612; text-align: center; margin-bottom: 8px; }
-    .poem-sub { text-align: center; color: #736252; font-size: 11pt; margin-bottom: 14mm; font-style: italic; }
-    .poem-body { white-space: pre-wrap; font-size: 13pt; line-height: 2; color: #1f1b18; text-align: center; flex: 1; }
-    .pg-foot { text-align: center; font-size: 9.5pt; color: #8c7a66; border-top: 1px solid rgba(212,165,116,0.35); padding-top: 8px; margin-top: 12mm; }
+    .pg-head { display: flex; justify-content: space-between; font-size: 9pt; color: ${bt.muted}; border-bottom: 1px solid ${bt.accent}66; padding-bottom: 6px; margin-bottom: 14mm; }
+    .poem-num { font-size: 9.5pt; color: ${bt.accent}; letter-spacing: 0.14em; text-align: center; margin-bottom: 6px; }
+    .poem-h { font-size: 22pt; color: ${bt.heading}; text-align: center; margin-bottom: 8px; }
+    .poem-sub { text-align: center; color: ${bt.muted}; font-size: 10.5pt; margin-bottom: 12mm; font-style: italic; }
+    .poem-body { white-space: pre-wrap; font-size: ${fontSize}; line-height: 1.95; color: ${bt.ink}; text-align: ${align}; flex: 1; }
+    .pg-foot { text-align: center; font-size: 9pt; color: ${bt.muted}; border-top: 1px solid ${bt.accent}55; padding-top: 8px; margin-top: 10mm; }
 
-    .back-page { background: #07090f; color: #f5efe6; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 28mm 24mm; text-align: center; page-break-after: auto; }
-    .back-bio { position: relative; z-index: 3; max-width: 145mm; font-size: 13pt; line-height: 1.9; color: #ede5d8; margin-bottom: 24px; }
-    .back-meta { position: relative; z-index: 3; color: #d4a574; font-size: 11pt; }
+    .back-page { background: ${bt.coverBg}; color: #f5efe6; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 26mm 22mm; text-align: center; page-break-after: auto; }
+    .back-bio { position: relative; z-index: 3; max-width: 140mm; font-size: 12.5pt; line-height: 1.9; color: #ede5d8; margin-bottom: 24px; }
+    .back-meta { position: relative; z-index: 3; color: #d4a574; font-size: 10.5pt; }
     @media print { body { background: none; } }
   </style>
 </head>
@@ -1543,6 +1623,12 @@
       <div class="cover-author">अवधेश उत्तराखंडी</div>
     </div>
   </section>
+
+  ${dedication ? `
+  <section class="book-page ded-page">
+    <div class="cover-eyebrow" style="color:${bt.accent};margin-bottom:14px;">✦ समर्पण ✦</div>
+    <p class="ded-text">${escapeHtml(dedication)}</p>
+  </section>` : ''}
 
   ${includeIdx ? `
   <section class="book-page toc-page">
@@ -1579,10 +1665,100 @@
     }
   }
 
+  // ── STUDIO GREETING, THEME, GOAL & LIVE SITE SETTINGS ──
+  function updateGreetingAndGoal() {
+    const greetEl = document.getElementById('studio-greeting');
+    if (greetEl) {
+      const hr = new Date().getHours();
+      const greet = hr < 12 ? 'सुप्रभात' : hr < 17 ? 'शुभ अपराह्न' : 'शुभ संध्या';
+      greetEl.textContent = `${greet}, अवधेश जी`;
+    }
+
+    const goal = Number(state.settings?.monthly_goal || 10);
+    const now = new Date();
+    const thisMonthCount = state.poems.filter((p) => {
+      const d = new Date(p.created_at);
+      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+    }).length;
+    const pct = Math.min(100, Math.round((thisMonthCount / Math.max(1, goal)) * 100));
+    const goalText = document.getElementById('goal-progress-text');
+    const goalBar = document.getElementById('goal-progress-bar');
+    if (goalText) goalText.textContent = `${thisMonthCount} / ${goal} poems (${pct}%)`;
+    if (goalBar) goalBar.style.width = `${pct}%`;
+  }
+
+  function applyAdminTheme(theme) {
+    document.body.setAttribute('data-theme', theme || 'royal-gold');
+    const sel = document.getElementById('admin-theme-select');
+    if (sel) sel.value = theme || 'royal-gold';
+  }
+
+  function populateSiteSettings() {
+    updateGreetingAndGoal();
+    const s = state.settings || {};
+    applyAdminTheme(s.admin_theme || 'royal-gold');
+
+    const ann = document.getElementById('set-announcement');
+    const amb = document.getElementById('set-ambient');
+    const pod = document.getElementById('set-poem-day');
+    const goalInp = document.getElementById('set-monthly-goal');
+    const allowSubs = document.getElementById('set-allow-subs');
+
+    if (ann) ann.value = s.announcement || '';
+    if (amb) amb.value = s.ambient_effect || 'fireflies';
+    if (goalInp) goalInp.value = s.monthly_goal || 10;
+    if (allowSubs) allowSubs.checked = s.allow_submissions !== false;
+
+    if (pod) {
+      const published = state.poems.filter((p) => p.status === 'published');
+      pod.innerHTML = '<option value="auto">Auto Select Daily</option>' +
+        published.map((p) => `<option value="sb_${escapeHtml(p.id)}">${escapeHtml(p.title)}</option>`).join('');
+      pod.value = s.poem_of_day || 'auto';
+    }
+  }
+
+  function bindSettingsEvents() {
+    const themeSel = document.getElementById('admin-theme-select');
+    if (themeSel) {
+      themeSel.addEventListener('change', async () => {
+        const nextTheme = themeSel.value;
+        applyAdminTheme(nextTheme);
+        if (state.client && state.user) {
+          await state.client.from('site_settings').upsert({ id: 'main', admin_theme: nextTheme });
+          showToast('Studio theme updated!');
+        }
+      });
+    }
+
+    const settingsForm = document.getElementById('site-settings-form');
+    if (settingsForm) {
+      settingsForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!state.client) return;
+        const payload = {
+          id: 'main',
+          announcement: document.getElementById('set-announcement')?.value.trim() || '',
+          ambient_effect: document.getElementById('set-ambient')?.value || 'fireflies',
+          poem_of_day: document.getElementById('set-poem-day')?.value || 'auto',
+          monthly_goal: Number(document.getElementById('set-monthly-goal')?.value || 10),
+          allow_submissions: Boolean(document.getElementById('set-allow-subs')?.checked),
+          admin_theme: document.getElementById('admin-theme-select')?.value || 'royal-gold'
+        };
+        const { error } = await state.client.from('site_settings').upsert(payload);
+        if (error) return showToast(error.message, true);
+        state.settings = payload;
+        updateGreetingAndGoal();
+        showToast('Live website settings saved!');
+      });
+    }
+  }
+
   async function init() {
     bindEvents();
     bindInstagramEvents();
     bindBookExportEvents();
+    bindSettingsEvents();
+    updateGreetingAndGoal();
 
     if (!window.SUPABASE_CONFIG || !window.SUPABASE_CONFIG.isConfigured()) {
       els.configWarning.classList.remove('hidden');
