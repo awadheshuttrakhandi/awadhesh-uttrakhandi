@@ -130,14 +130,15 @@
   async function loadAllContent() {
     if (!state.client) return;
     try {
-      const [poemsRes, storiesRes, subsRes, statsRes, commentsRes, settingsRes, nlRes] = await Promise.all([
+      const [poemsRes, storiesRes, subsRes, statsRes, commentsRes, settingsRes, nlRes, qnaRes] = await Promise.all([
         state.client.from('poems').select('*').order('created_at', { ascending: false }),
         state.client.from('stories').select('*').order('created_at', { ascending: false }),
         state.client.from('poem_submissions').select('*').order('created_at', { ascending: false }),
         state.client.from('poem_stats').select('*'),
         state.client.from('poem_comments').select('*').order('created_at', { ascending: false }).limit(25),
         state.client.from('site_settings').select('*').eq('id', 'main').maybeSingle(),
-        state.client.from('newsletter_subscribers').select('*').order('created_at', { ascending: false })
+        state.client.from('newsletter_subscribers').select('*').order('created_at', { ascending: false }),
+        state.client.from('poet_qna').select('*').order('created_at', { ascending: false })
       ]);
 
       if (poemsRes.error) throw poemsRes.error;
@@ -149,8 +150,9 @@
       state.stats = (statsRes && !statsRes.error && statsRes.data) ? statsRes.data : [];
       state.comments = (commentsRes && !commentsRes.error && commentsRes.data) ? commentsRes.data : [];
       state.subscribers = (nlRes && !nlRes.error && nlRes.data) ? nlRes.data : [];
+      state.qna = (qnaRes && !qnaRes.error && qnaRes.data) ? qnaRes.data : [];
       state.settings = (settingsRes && !settingsRes.error && settingsRes.data) ? settingsRes.data : {
-        id: 'main', announcement: '', ambient_effect: 'fireflies', poem_of_day: 'auto', monthly_goal: 10, allow_submissions: true, admin_theme: 'royal-gold'
+        id: 'main', announcement: '', ambient_effect: 'fireflies', poem_of_day: 'auto', monthly_goal: 10, allow_submissions: true, admin_theme: 'royal-gold', support_upi: '', event_title: '', event_date: ''
       };
 
       updateStats();
@@ -461,6 +463,8 @@
         const target = btn.dataset.tab;
         document.getElementById('tab-poems').classList.toggle('hidden', target !== 'poems');
         document.getElementById('tab-stories').classList.toggle('hidden', target !== 'stories');
+        const stkTab = document.getElementById('tab-stickers');
+        if (stkTab) stkTab.classList.toggle('hidden', target !== 'stickers');
         const subTab = document.getElementById('tab-submissions');
         if (subTab) subTab.classList.toggle('hidden', target !== 'submissions');
         const anTab = document.getElementById('tab-analytics');
@@ -1616,6 +1620,54 @@
           .join('');
       }
     }
+
+    // Ask the Poet (Q&A Moderation)
+    const qnaEl = document.getElementById('an-qna-list');
+    if (qnaEl) {
+      const qnas = state.qna || [];
+      if (qnas.length === 0) {
+        qnaEl.innerHTML = '<div style="color:var(--muted);font-size:0.86rem;">No reader questions yet.</div>';
+      } else {
+        qnaEl.innerHTML = qnas
+          .map(
+            (q) => `
+            <div class="an-row-item" style="flex-direction:column;align-items:stretch;">
+              <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <div><strong style="color:var(--gold-bright);">${escapeHtml(q.visitor_name)}</strong> ${q.city ? `(${escapeHtml(q.city)})` : ''} — <span>${escapeHtml(q.question)}</span></div>
+                <span class="badge ${q.is_published ? 'published' : 'draft'}">${q.is_published ? 'Published' : 'Pending'}</span>
+              </div>
+              <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
+                <input type="text" class="search-input" data-qna-ans="${escapeHtml(q.id)}" value="${escapeHtml(q.answer || '')}" placeholder="Write your reply…" style="flex:1;padding:6px 10px;font-size:0.82rem;" />
+                <button type="button" class="btn btn-gold btn-sm" data-qna-save="${escapeHtml(q.id)}">Reply &amp; Publish</button>
+                <button type="button" class="btn btn-danger btn-sm" data-qna-del="${escapeHtml(q.id)}">Delete</button>
+              </div>
+            </div>
+          `
+          )
+          .join('');
+
+        qnaEl.querySelectorAll('[data-qna-save]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const id = btn.dataset.qnaSave;
+            const ansInp = qnaEl.querySelector(`[data-qna-ans="${id}"]`);
+            const answer = ansInp ? ansInp.value.trim() : '';
+            const { error } = await state.client.from('poet_qna').update({ answer, is_published: true }).eq('id', id);
+            if (error) return showToast(error.message, true);
+            showToast('Reply published to website!');
+            await loadAllContent();
+          });
+        });
+        qnaEl.querySelectorAll('[data-qna-del]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const id = btn.dataset.qnaDel;
+            const { error } = await state.client.from('poet_qna').delete().eq('id', id);
+            if (error) return showToast(error.message, true);
+            showToast('Question deleted.');
+            await loadAllContent();
+          });
+        });
+      }
+    }
   }
 
   // ── POETRY BOOK PDF EXPORT (FRONT COVER + INDEX + POEMS + BACK COVER) ──
@@ -1842,11 +1894,17 @@
     const pod = document.getElementById('set-poem-day');
     const goalInp = document.getElementById('set-monthly-goal');
     const allowSubs = document.getElementById('set-allow-subs');
+    const upiInp = document.getElementById('set-support-upi');
+    const evTitleInp = document.getElementById('set-event-title');
+    const evDateInp = document.getElementById('set-event-date');
 
     if (ann) ann.value = s.announcement || '';
     if (amb) amb.value = s.ambient_effect || 'fireflies';
     if (goalInp) goalInp.value = s.monthly_goal || 10;
     if (allowSubs) allowSubs.checked = s.allow_submissions !== false;
+    if (upiInp) upiInp.value = s.support_upi || '';
+    if (evTitleInp) evTitleInp.value = s.event_title || '';
+    if (evDateInp) evDateInp.value = s.event_date || '';
 
     if (pod) {
       const published = state.poems.filter((p) => p.status === 'published');
@@ -1881,7 +1939,10 @@
           poem_of_day: document.getElementById('set-poem-day')?.value || 'auto',
           monthly_goal: Number(document.getElementById('set-monthly-goal')?.value || 10),
           allow_submissions: Boolean(document.getElementById('set-allow-subs')?.checked),
-          admin_theme: document.getElementById('admin-theme-select')?.value || 'royal-gold'
+          admin_theme: document.getElementById('admin-theme-select')?.value || 'royal-gold',
+          support_upi: document.getElementById('set-support-upi')?.value.trim() || '',
+          event_title: document.getElementById('set-event-title')?.value.trim() || '',
+          event_date: document.getElementById('set-event-date')?.value || ''
         };
         const { error } = await state.client.from('site_settings').upsert(payload);
         if (error) return showToast(error.message, true);
@@ -1892,12 +1953,486 @@
     }
   }
 
+  // ── UTTARAKHAND & AWADHESH STICKER STUDIO (PART-BY-PART) ──
+  function initStickerStudio() {
+    const canvas = document.getElementById('sticker-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let layers = [];
+    let selectedId = null;
+    let dragging = false;
+    let dragOffX = 0;
+    let dragOffY = 0;
+
+    const PRESET_PARTS = {
+      mountain: { label: '🏔️ Himalayas', kind: 'vector', shape: 'mountain', x: 256, y: 270, scale: 1.15, rot: 0, color: '#d4a574' },
+      temple: { label: '🛕 Kedarnath', kind: 'vector', shape: 'temple', x: 256, y: 215, scale: 1, rot: 0, color: '#f4d399' },
+      pine: { label: '🌲 Deodar Pine', kind: 'vector', shape: 'pine', x: 145, y: 300, scale: 0.9, rot: 0, color: '#5cb88a' },
+      buransh: { label: '🌺 Buransh', kind: 'vector', shape: 'buransh', x: 375, y: 155, scale: 0.95, rot: 0, color: '#e84a5f' },
+      diya: { label: '🪔 Golden Diya', kind: 'vector', shape: 'diya', x: 256, y: 355, scale: 0.9, rot: 0, color: '#f4a261' },
+      quill: { label: '✒️ Poet Quill', kind: 'vector', shape: 'quill', x: 355, y: 265, scale: 1, rot: -18, color: '#f4d399' },
+      moon: { label: '🌙 Moon', kind: 'vector', shape: 'moon', x: 145, y: 130, scale: 0.85, rot: -12, color: '#f4d399' },
+      sun: { label: '☀️ Mountain Sun', kind: 'vector', shape: 'sun', x: 256, y: 145, scale: 1, rot: 0, color: '#f4a261' },
+      ring: { label: '⭕ Gold Ring', kind: 'vector', shape: 'ring', x: 256, y: 256, scale: 1, rot: 0, color: '#d4a574' },
+      badge_au: { label: 'अवधेश उत्तराखंडी', kind: 'text', text: 'अवधेश उत्तराखंडी', x: 256, y: 405, scale: 1, rot: 0, color: '#f4d399' },
+      badge_pahar: { label: 'मेरा पहाड़ मेरा प्यार', kind: 'text', text: 'मेरा पहाड़ मेरा प्यार', x: 256, y: 445, scale: 0.78, rot: 0, color: '#ffffff' },
+      badge_dev: { label: '✦ देवभूमि उत्तराखंड ✦', kind: 'text', text: '✦ देवभूमि उत्तराखंड ✦', x: 256, y: 92, scale: 0.82, rot: 0, color: '#d4a574' },
+      badge_handle: { label: '@Awadheshuttrakhandi', kind: 'text', text: '@Awadheshuttrakhandi', x: 256, y: 472, scale: 0.68, rot: 0, color: '#d4a574' }
+    };
+
+    function drawVectorShape(c, layer) {
+      c.fillStyle = layer.color;
+      c.strokeStyle = layer.color;
+      if (layer.shape === 'mountain') {
+        c.beginPath();
+        c.moveTo(-140, 55);
+        c.lineTo(-65, -45);
+        c.lineTo(-18, 12);
+        c.lineTo(35, -75);
+        c.lineTo(95, 8);
+        c.lineTo(140, 55);
+        c.closePath();
+        c.globalAlpha = 0.88;
+        c.fill();
+        c.globalAlpha = 1;
+        c.fillStyle = '#fff8ee';
+        c.beginPath();
+        c.moveTo(35, -75);
+        c.lineTo(14, -40);
+        c.lineTo(32, -48);
+        c.lineTo(54, -40);
+        c.closePath();
+        c.fill();
+      } else if (layer.shape === 'temple') {
+        c.fillRect(-36, -15, 72, 55);
+        c.beginPath();
+        c.moveTo(-44, -15);
+        c.lineTo(0, -78);
+        c.lineTo(44, -15);
+        c.closePath();
+        c.fill();
+        c.lineWidth = 4;
+        c.beginPath();
+        c.moveTo(0, -78);
+        c.lineTo(0, -102);
+        c.stroke();
+        c.fillStyle = '#050810';
+        c.fillRect(-10, 10, 20, 30);
+      } else if (layer.shape === 'pine') {
+        c.beginPath();
+        c.moveTo(0, -70);
+        c.lineTo(-34, -15);
+        c.lineTo(-16, -15);
+        c.lineTo(-44, 30);
+        c.lineTo(44, 30);
+        c.lineTo(16, -15);
+        c.lineTo(34, -15);
+        c.closePath();
+        c.fill();
+        c.fillStyle = '#7a4d22';
+        c.fillRect(-7, 30, 14, 24);
+      } else if (layer.shape === 'buransh') {
+        for (let i = 0; i < 6; i++) {
+          c.save();
+          c.rotate((i * Math.PI) / 3);
+          c.beginPath();
+          c.ellipse(0, -24, 14, 24, 0, 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+        }
+        c.fillStyle = '#f4d399';
+        c.beginPath();
+        c.arc(0, 0, 10, 0, Math.PI * 2);
+        c.fill();
+      } else if (layer.shape === 'diya') {
+        c.beginPath();
+        c.moveTo(-36, 0);
+        c.quadraticCurveTo(0, 34, 36, 0);
+        c.closePath();
+        c.fill();
+        c.fillStyle = '#ffe299';
+        c.beginPath();
+        c.moveTo(0, -38);
+        c.quadraticCurveTo(14, -14, 0, -2);
+        c.quadraticCurveTo(-14, -14, 0, -38);
+        c.fill();
+      } else if (layer.shape === 'quill') {
+        c.lineWidth = 4;
+        c.beginPath();
+        c.moveTo(-25, 48);
+        c.quadraticCurveTo(5, -10, 36, -54);
+        c.stroke();
+        c.beginPath();
+        c.moveTo(-6, 12);
+        c.quadraticCurveTo(-16, -24, 36, -54);
+        c.quadraticCurveTo(32, -8, -6, 12);
+        c.fill();
+      } else if (layer.shape === 'moon') {
+        c.beginPath();
+        c.arc(0, 0, 34, 0, Math.PI * 2);
+        c.fill();
+        c.globalCompositeOperation = 'destination-out';
+        c.beginPath();
+        c.arc(14, -8, 28, 0, Math.PI * 2);
+        c.fill();
+        c.globalCompositeOperation = 'source-over';
+      } else if (layer.shape === 'sun') {
+        c.beginPath();
+        c.arc(0, 0, 28, 0, Math.PI * 2);
+        c.fill();
+        c.lineWidth = 3;
+        for (let i = 0; i < 12; i++) {
+          c.save();
+          c.rotate((i * Math.PI) / 6);
+          c.beginPath();
+          c.moveTo(0, -36);
+          c.lineTo(0, -48);
+          c.stroke();
+          c.restore();
+        }
+      } else if (layer.shape === 'ring') {
+        c.lineWidth = 6;
+        c.beginPath();
+        c.arc(0, 0, 224, 0, Math.PI * 2);
+        c.stroke();
+        c.lineWidth = 2;
+        c.beginPath();
+        c.arc(0, 0, 210, 0, Math.PI * 2);
+        c.stroke();
+      }
+    }
+
+    function renderStickerCanvas(targetCanvas = canvas) {
+      const tctx = targetCanvas.getContext('2d');
+      const W = targetCanvas.width;
+      const scaleFactor = W / 512;
+      tctx.clearRect(0, 0, W, W);
+
+      const bgMode = document.getElementById('stk-bg-mode')?.value || 'transparent';
+      if (bgMode !== 'transparent') {
+        tctx.save();
+        tctx.beginPath();
+        tctx.arc(W / 2, W / 2, W * 0.48, 0, Math.PI * 2);
+        tctx.closePath();
+        const grad = tctx.createRadialGradient(W / 2, W * 0.35, W * 0.05, W / 2, W / 2, W * 0.5);
+        if (bgMode === 'gold') {
+          grad.addColorStop(0, '#f4d399');
+          grad.addColorStop(1, '#8c5d30');
+        } else if (bgMode === 'himalaya') {
+          grad.addColorStop(0, '#0f3647');
+          grad.addColorStop(1, '#041118');
+        } else {
+          grad.addColorStop(0, '#18141e');
+          grad.addColorStop(1, '#05070c');
+        }
+        tctx.fillStyle = grad;
+        tctx.fill();
+        tctx.restore();
+      }
+
+      layers.forEach((layer) => {
+        tctx.save();
+        tctx.translate(layer.x * scaleFactor, layer.y * scaleFactor);
+        tctx.rotate((layer.rot * Math.PI) / 180);
+        tctx.scale(layer.scale * scaleFactor, layer.scale * scaleFactor);
+        if (layer.kind === 'text') {
+          tctx.fillStyle = layer.color;
+          tctx.font = '700 32px "Noto Serif Devanagari", "Cormorant Garamond", serif';
+          tctx.textAlign = 'center';
+          tctx.textBaseline = 'middle';
+          tctx.shadowColor = 'rgba(0,0,0,0.65)';
+          tctx.shadowBlur = 8;
+          tctx.fillText(layer.text, 0, 0);
+        } else {
+          drawVectorShape(tctx, layer);
+        }
+        tctx.restore();
+      });
+    }
+
+    function syncInspectorAndLayers() {
+      const listEl = document.getElementById('sticker-layers-list');
+      const insp = document.getElementById('sticker-inspector');
+      if (listEl) {
+        listEl.innerHTML = layers.length === 0
+          ? '<div style="font-size:0.82rem;color:var(--muted);">Click any part above to build your sticker!</div>'
+          : layers.map((l) => `
+            <div class="layer-item ${l.id === selectedId ? 'active' : ''}" data-lid="${l.id}">
+              <span>${escapeHtml(l.label)}</span>
+              <span style="color:var(--gold);font-size:0.75rem;">${Math.round(l.scale * 100)}%</span>
+            </div>
+          `).join('');
+        listEl.querySelectorAll('.layer-item').forEach((el) => {
+          el.addEventListener('click', () => {
+            selectedId = el.dataset.lid;
+            syncInspectorAndLayers();
+          });
+        });
+      }
+      const sel = layers.find((l) => l.id === selectedId);
+      if (insp) {
+        if (!sel) {
+          insp.classList.add('hidden');
+        } else {
+          insp.classList.remove('hidden');
+          document.getElementById('stk-x').value = sel.x;
+          document.getElementById('stk-y').value = sel.y;
+          document.getElementById('stk-scale').value = sel.scale;
+          document.getElementById('stk-rot').value = sel.rot;
+          document.getElementById('stk-color').value = sel.color;
+        }
+      }
+      renderStickerCanvas();
+    }
+
+    function addLayer(tpl) {
+      const item = { ...tpl, id: 'l_' + Math.random().toString(36).slice(2, 8) };
+      layers.push(item);
+      selectedId = item.id;
+      syncInspectorAndLayers();
+    }
+
+    function loadUttarakhandCrestPreset() {
+      layers = [];
+      ['ring', 'moon', 'mountain', 'temple', 'pine', 'badge_dev', 'badge_au', 'badge_pahar'].forEach((k) => {
+        if (PRESET_PARTS[k]) layers.push({ ...PRESET_PARTS[k], id: 'l_' + k + '_' + Math.random().toString(36).slice(2, 5) });
+      });
+      const bgSel = document.getElementById('stk-bg-mode');
+      if (bgSel) bgSel.value = 'midnight';
+      selectedId = layers[layers.length - 1]?.id || null;
+      syncInspectorAndLayers();
+    }
+
+    document.querySelectorAll('#sticker-parts-palette [data-part]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tpl = PRESET_PARTS[btn.dataset.part];
+        if (tpl) addLayer(tpl);
+      });
+    });
+
+    document.getElementById('stk-add-text-btn')?.addEventListener('click', () => {
+      const inp = document.getElementById('stk-custom-text');
+      const txt = inp?.value.trim();
+      if (!txt) return;
+      addLayer({ label: txt, kind: 'text', text: txt, x: 256, y: 256, scale: 1, rot: 0, color: '#f4d399' });
+      inp.value = '';
+    });
+
+    document.getElementById('stk-bg-mode')?.addEventListener('change', () => renderStickerCanvas());
+    document.getElementById('stk-preset-uk')?.addEventListener('click', loadUttarakhandCrestPreset);
+    document.getElementById('stk-clear')?.addEventListener('click', () => {
+      layers = [];
+      selectedId = null;
+      syncInspectorAndLayers();
+    });
+
+    ['stk-x', 'stk-y', 'stk-scale', 'stk-rot', 'stk-color'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('input', () => {
+        const sel = layers.find((l) => l.id === selectedId);
+        if (!sel) return;
+        if (id === 'stk-x') sel.x = Number(el.value);
+        if (id === 'stk-y') sel.y = Number(el.value);
+        if (id === 'stk-scale') sel.scale = Number(el.value);
+        if (id === 'stk-rot') sel.rot = Number(el.value);
+        if (id === 'stk-color') sel.color = el.value;
+        renderStickerCanvas();
+      });
+    });
+
+    document.getElementById('stk-layer-up')?.addEventListener('click', () => {
+      const idx = layers.findIndex((l) => l.id === selectedId);
+      if (idx >= 0 && idx < layers.length - 1) {
+        [layers[idx], layers[idx + 1]] = [layers[idx + 1], layers[idx]];
+        syncInspectorAndLayers();
+      }
+    });
+    document.getElementById('stk-layer-del')?.addEventListener('click', () => {
+      layers = layers.filter((l) => l.id !== selectedId);
+      selectedId = layers[layers.length - 1]?.id || null;
+      syncInspectorAndLayers();
+    });
+
+    // Drag layers directly on canvas
+    canvas.addEventListener('mousedown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const cx = ((e.clientX - rect.left) / rect.width) * 512;
+      const cy = ((e.clientY - rect.top) / rect.height) * 512;
+      const hit = [...layers].reverse().find((l) => Math.hypot(l.x - cx, l.y - cy) < 75);
+      if (hit) {
+        selectedId = hit.id;
+        dragging = true;
+        dragOffX = hit.x - cx;
+        dragOffY = hit.y - cy;
+        syncInspectorAndLayers();
+      }
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      const sel = layers.find((l) => l.id === selectedId);
+      if (!sel) return;
+      const rect = canvas.getBoundingClientRect();
+      sel.x = Math.max(20, Math.min(492, ((e.clientX - rect.left) / rect.width) * 512 + dragOffX));
+      sel.y = Math.max(20, Math.min(492, ((e.clientY - rect.top) / rect.height) * 512 + dragOffY));
+      syncInspectorAndLayers();
+    });
+    window.addEventListener('mouseup', () => { dragging = false; });
+
+    function downloadSticker(size) {
+      const off = document.createElement('canvas');
+      off.width = size;
+      off.height = size;
+      renderStickerCanvas(off);
+      const a = document.createElement('a');
+      a.download = `awadhesh-uttrakhandi-sticker-${size}.png`;
+      a.href = off.toDataURL('image/png');
+      a.click();
+      showToast(`Sticker PNG (${size}×${size}) downloaded!`);
+    }
+    document.getElementById('stk-dl-512')?.addEventListener('click', () => downloadSticker(512));
+    document.getElementById('stk-dl-1080')?.addEventListener('click', () => downloadSticker(1080));
+
+    // Optional Gemini AI Quote & Sticker Assist
+    document.getElementById('stk-gemini-btn')?.addEventListener('click', async () => {
+      const key = document.getElementById('stk-gemini-key')?.value.trim();
+      const prompt = document.getElementById('stk-gemini-prompt')?.value.trim() || 'उत्तराखंड की पहाड़ियों पर 4 शब्द की सुंदर शायरी';
+      if (!key) {
+        addLayer({ label: '✨ देवभूमि की वादी', kind: 'text', text: '✨ देवभूमि की वादी', x: 256, y: 170, scale: 0.9, rot: 0, color: '#f4d399' });
+        showToast('Added default Uttarakhand line (enter Gemini API key for custom AI lines).');
+        return;
+      }
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: `Write a short poetic Hindi sticker slogan (max 5 words) about: ${prompt}. Reply with ONLY the Hindi text.` }] }]
+          })
+        });
+        const json = await res.json();
+        const aiText = json?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        if (aiText) {
+          addLayer({ label: aiText, kind: 'text', text: aiText, x: 256, y: 165, scale: 0.85, rot: 0, color: '#ffe2ad' });
+          showToast('Gemini AI sticker line added!');
+        } else {
+          showToast('Gemini API returned empty response.', true);
+        }
+      } catch {
+        showToast('Gemini API request failed.', true);
+      }
+    });
+
+    loadUttarakhandCrestPreset();
+  }
+
+  // ── EXTRA STUDIO TOOLS (SITEMAP, BULK IMPORT, CAROUSEL, YT THUMBNAIL) ──
+  function initExtraStudioTools() {
+    document.getElementById('export-sitemap-btn')?.addEventListener('click', () => {
+      const baseUrl = 'https://awadheshuttrakhandi.github.io/awadhesh-uttrakhandi/';
+      const urls = [baseUrl, `${baseUrl}youtube.html`];
+      state.poems.filter((p) => p.status === 'published').forEach((p) => {
+        urls.push(`${baseUrl}?poem=sb_${p.id}`);
+      });
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${escapeHtml(u)}</loc></url>`).join('\n')}\n</urlset>`;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([xml], { type: 'application/xml' }));
+      a.download = 'sitemap.xml';
+      a.click();
+      showToast('sitemap.xml downloaded!');
+    });
+
+    document.getElementById('bulk-import-input')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file || !state.client) return;
+      const text = await file.text();
+      let items = [];
+      try {
+        const parsed = JSON.parse(text);
+        const arr = Array.isArray(parsed) ? parsed : (parsed.poems || []);
+        items = arr.map((p) => ({
+          title: p.title || 'Untitled',
+          content: p.content || p.text || '',
+          description: p.description || '',
+          category: ['प्रेम', 'पहाड़', 'भक्ति', 'देश', 'यादें', 'जीवन'].includes(p.category) ? p.category : 'जीवन',
+          status: 'draft',
+          is_featured: false
+        })).filter((p) => p.content);
+      } catch {
+        items = text.split(/\n---\n/).map((block, idx) => {
+          const lines = block.trim().split('\n');
+          return { title: lines[0] || `Imported Poem ${idx + 1}`, content: lines.slice(1).join('\n') || lines[0], category: 'जीवन', status: 'draft', is_featured: false };
+        }).filter((p) => p.content);
+      }
+      if (items.length === 0) return showToast('No valid poems found in file.', true);
+      const { error } = await state.client.from('poems').insert(items);
+      if (error) return showToast(error.message, true);
+      showToast(`Imported ${items.length} poems as drafts!`);
+      e.target.value = '';
+      await loadAllContent();
+    });
+
+    document.getElementById('ig-download-carousel')?.addEventListener('click', () => {
+      if (!activeIgPoem) return;
+      const lines = (activeIgPoem.content || '').split('\n').filter((l) => l.trim());
+      const chunkSize = Math.max(2, Math.ceil(lines.length / 4));
+      for (let s = 0; s < lines.length; s += chunkSize) {
+        const slidePoem = { ...activeIgPoem, content: lines.slice(s, s + chunkSize).join('\n') };
+        renderInstagramCard(slidePoem);
+        const canvas = document.getElementById('ig-canvas');
+        const link = document.createElement('a');
+        link.download = `${(activeIgPoem.title || 'poem').replace(/[^\w\u0900-\u097F-]+/g, '-')}-slide-${Math.floor(s / chunkSize) + 1}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      }
+      renderInstagramCard(activeIgPoem);
+      showToast('Carousel slides downloaded!');
+    });
+
+    document.getElementById('ig-download-yt-thumb')?.addEventListener('click', () => {
+      if (!activeIgPoem) return;
+      const ytCanvas = document.createElement('canvas');
+      ytCanvas.width = 1280;
+      ytCanvas.height = 720;
+      const yctx = ytCanvas.getContext('2d');
+      const grad = yctx.createLinearGradient(0, 0, 1280, 720);
+      grad.addColorStop(0, '#04121b');
+      grad.addColorStop(1, '#120c14');
+      yctx.fillStyle = grad;
+      yctx.fillRect(0, 0, 1280, 720);
+      yctx.strokeStyle = '#d4a574';
+      yctx.lineWidth = 6;
+      yctx.strokeRect(28, 28, 1224, 664);
+      yctx.textAlign = 'center';
+      yctx.fillStyle = '#d4a574';
+      yctx.font = '600 32px "Noto Serif Devanagari", serif';
+      yctx.fillText(`✦  ${activeIgPoem.category || 'काव्य पाठ'}  ✦`, 640, 150);
+      yctx.fillStyle = '#f4d399';
+      yctx.font = '700 84px "Noto Serif Devanagari", serif';
+      yctx.fillText(activeIgPoem.title.slice(0, 26), 640, 340);
+      yctx.fillStyle = '#f5efe6';
+      yctx.font = '400 38px "Noto Serif Devanagari", serif';
+      yctx.fillText((activeIgPoem.content || '').split('\n')[0].slice(0, 44), 640, 450);
+      yctx.fillStyle = '#d4a574';
+      yctx.font = '600 30px Inter, sans-serif';
+      yctx.fillText('अवधेश उत्तराखंडी · @Awadheshuttrakhandi', 640, 610);
+
+      const link = document.createElement('a');
+      link.download = `${(activeIgPoem.title || 'poem').replace(/[^\w\u0900-\u097F-]+/g, '-')}-youtube-thumb.png`;
+      link.href = ytCanvas.toDataURL('image/png');
+      link.click();
+      showToast('YouTube Thumbnail (1280×720) downloaded!');
+    });
+  }
+
   async function init() {
     bindEvents();
     bindInstagramEvents();
     bindWriterHelpers();
     bindBookExportEvents();
     bindSettingsEvents();
+    initStickerStudio();
+    initExtraStudioTools();
     updateGreetingAndGoal();
 
     if (!window.SUPABASE_CONFIG || !window.SUPABASE_CONFIG.isConfigured()) {
