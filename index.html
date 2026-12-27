@@ -38,6 +38,7 @@
 <meta name="msapplication-TileColor" content="#050810">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://ibtlkogoqvfigosgieez.supabase.co" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=Tiro+Devanagari+Hindi:ital@0;1&family=Noto+Serif+Devanagari:wght@300;400;500;600&family=Source+Code+Pro:wght@200;900&display=swap" rel="stylesheet">
 <style>
 /* ════════════════════════════════════════════════════════════
@@ -1350,6 +1351,45 @@ footer {
   background-size: 14px 14px;
   background-position: top center;
 }
+body[data-reader-theme="paper"],
+body[data-reader-theme="sepia"] {
+  --line: rgba(122, 77, 34, 0.22);
+  --glass: rgba(255, 255, 255, 0.72);
+  --glass-2: rgba(255, 255, 255, 0.9);
+  --gold: #8c5a2b;
+  --gold-2: #6b3f16;
+}
+body[data-reader-theme="paper"] .mobile-bottom-nav,
+body[data-reader-theme="sepia"] .mobile-bottom-nav {
+  background: rgba(250, 245, 235, 0.95);
+  border-top-color: rgba(140, 90, 43, 0.35);
+}
+body[data-reader-theme="paper"] .mbn-btn,
+body[data-reader-theme="sepia"] .mbn-btn { color: #5b4d3f; }
+body[data-reader-theme="paper"] #pod-spotlight > div,
+body[data-reader-theme="sepia"] #pod-spotlight > div,
+body[data-reader-theme="paper"] #uttarakhand-heritage > div > div,
+body[data-reader-theme="sepia"] #uttarakhand-heritage > div > div {
+  background: rgba(255, 252, 246, 0.88) !important;
+  color: #241d17 !important;
+}
+body[data-reader-theme="paper"] #pod-title,
+body[data-reader-theme="sepia"] #pod-title,
+body[data-reader-theme="paper"] #uttarakhand-heritage div[style*="color:#f4d399"],
+body[data-reader-theme="sepia"] #uttarakhand-heritage div[style*="color:#f4d399"] {
+  color: #6b3f16 !important;
+}
+body[data-reader-theme="paper"] #pod-excerpt,
+body[data-reader-theme="sepia"] #pod-excerpt { color: #4e4237 !important; }
+body[data-reader-theme="paper"] #night-radio-bar,
+body[data-reader-theme="sepia"] #night-radio-bar,
+body[data-reader-theme="paper"] #reader-palette-panel,
+body[data-reader-theme="sepia"] #reader-palette-panel {
+  background: rgba(250, 245, 235, 0.95) !important;
+  color: #241d17 !important;
+}
+body[data-reader-theme="paper"] #radio-now-title,
+body[data-reader-theme="sepia"] #radio-now-title { color: #6b3f16 !important; }
 .mobile-bottom-nav {
   display: none;
 }
@@ -1523,7 +1563,7 @@ footer {
 
 <!-- ══════════════ POEM OF THE DAY SPOTLIGHT ══════════════ -->
 <section id="pod-spotlight" style="max-width:1160px;margin:0 auto 24px;padding:0 16px;">
-  <div style="background:linear-gradient(135deg,rgba(212,165,116,0.12),rgba(8,14,24,0.75));border:1px solid rgba(212,165,116,0.35);border-radius:16px;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+  <div class="aipan-border" style="background-color:rgba(8,14,24,0.8);border:1px solid rgba(212,165,116,0.38);border-radius:16px;padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
     <div>
       <div style="font-size:0.72rem;letter-spacing:0.2em;color:#d4a574;text-transform:uppercase;">✦ आज की विशेष कविता · POEM OF THE DAY</div>
       <div id="pod-title" style="font-family:'Noto Serif Devanagari',serif;font-size:1.3rem;color:#f4d399;margin-top:2px;">पहाड़ की पहाड़ियात</div>
