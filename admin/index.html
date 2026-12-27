@@ -213,6 +213,10 @@
           <h3>Recent Reader Comments · हालिया टिप्पणियाँ</h3>
           <div id="an-comments-list" class="an-list"></div>
         </div>
+        <div class="an-panel" style="margin-top:20px;">
+          <h3>💌 Newsletter Subscribers · पाठक सूची</h3>
+          <div id="an-subscribers-list" class="an-list"></div>
+        </div>
       </section>
 
       <!-- ── SITE SETTINGS TAB ── -->
@@ -293,6 +297,25 @@
         <div class="field">
           <label for="poem-description">Short Description</label>
           <input type="text" id="poem-description" placeholder="Brief summary or opening thought…" />
+        </div>
+
+        <div class="form-row" style="align-items:center;">
+          <div class="field">
+            <label for="rhyme-input">🎵 Hindi Rhyme / तुकबंदी Finder</label>
+            <div style="display:flex;gap:6px;">
+              <input type="text" id="rhyme-input" placeholder="e.g. प्यार, रात, मन…" />
+              <button type="button" id="rhyme-find-btn" class="btn btn-outline btn-sm">Find</button>
+            </div>
+            <div id="rhyme-results" style="font-size:0.82rem;color:var(--gold-bright);margin-top:4px;"></div>
+          </div>
+          <div class="field">
+            <label>🎙️ Voice Studio (Record Poem Audio)</label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <button type="button" id="mic-record-btn" class="btn btn-outline btn-sm">● Record Voice</button>
+              <audio id="mic-audio-preview" controls class="hidden" style="height:32px;max-width:200px;"></audio>
+              <a id="mic-download-link" class="btn btn-gold btn-sm hidden" download="poem-voice.webm">⬇ Save Audio</a>
+            </div>
+          </div>
         </div>
 
         <div class="field">
@@ -494,6 +517,7 @@
           <div class="ig-btn-stack">
             <button type="button" id="ig-copy-caption" class="btn btn-outline btn-full">📋 Copy Caption & Hashtags</button>
             <button type="button" id="ig-download-png" class="btn btn-gold btn-full">⬇ Download Instagram PNG</button>
+            <button type="button" id="ig-download-reel" class="btn btn-outline btn-full">🎬 Record & Download Animated Reel Video</button>
             <a href="https://www.instagram.com/" target="_blank" rel="noopener" class="btn btn-ghost btn-full">Open Instagram ↗</a>
           </div>
         </div>
