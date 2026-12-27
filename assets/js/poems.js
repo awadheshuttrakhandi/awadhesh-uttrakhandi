@@ -1048,6 +1048,34 @@
           const sBtn = document.getElementById('nav-share-btn');
           if (sBtn) sBtn.dataset.disabledByAdmin = '1';
         }
+        // Support UPI
+        const upiText = document.getElementById('support-upi-text');
+        const upiQr = document.getElementById('support-qr-img');
+        if (upiText) {
+          if (settings.support_upi) {
+            upiText.textContent = `UPI ID: ${settings.support_upi}`;
+            if (upiQr) {
+              upiQr.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(`upi://pay?pa=${settings.support_upi}&pn=Awadhesh%20Uttrakhandi`)}`;
+              upiQr.style.display = 'block';
+            }
+          } else {
+            upiText.textContent = 'आशीर्वाद और कविताएँ साझा करना ही सबसे बड़ा सहयोग है ❤️';
+          }
+        }
+        // Live Event Countdown Banner
+        const evBar = document.getElementById('live-event-bar');
+        if (evBar && settings.event_title) {
+          const targetTime = settings.event_date ? new Date(settings.event_date).getTime() : 0;
+          const diff = targetTime - Date.now();
+          let timeStr = '';
+          if (diff > 0) {
+            const hrs = Math.floor(diff / 3600000);
+            const mins = Math.floor((diff % 3600000) / 60000);
+            timeStr = ` · ⏳ ${hrs}h ${mins}m left`;
+          }
+          evBar.textContent = `🎤 Upcoming Live: ${settings.event_title}${timeStr}`;
+          evBar.style.display = 'block';
+        }
       }
 
       // Populate Poem of the Day Spotlight
@@ -1272,6 +1300,219 @@
         await deferredInstallPrompt.userChoice;
         deferredInstallPrompt = null;
         installBtn.style.display = 'none';
+      });
+    }
+
+    // 🎲 Surprise Me! Random Poem
+    document.getElementById('surprise-poem-btn')?.addEventListener('click', () => {
+      const pdRef = typeof PD !== 'undefined' ? PD : global.PD;
+      if (!pdRef) return;
+      const keys = Object.keys(pdRef);
+      if (keys.length === 0) return;
+      const pick = keys[Math.floor(Math.random() * keys.length)];
+      global.openMod(pick);
+    });
+
+    // Mood Matcher Pills
+    document.querySelectorAll('.mood-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cat = btn.dataset.mood;
+        const filterBtn = document.querySelector(`.fb[data-cat="${cat}"]`);
+        if (filterBtn) {
+          filterBtn.click();
+          document.getElementById('poems')?.scrollIntoView({ behavior: 'smooth' });
+        }
+      });
+    });
+
+    // Uttarakhand Poetry Heritage Map Spots
+    document.querySelectorAll('.uk-spot-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.poem;
+        if (key && typeof global.openMod === 'function') global.openMod(key);
+      });
+    });
+
+    // Support Poet Modal
+    const supBtn = document.getElementById('open-support-btn');
+    const supOv = document.getElementById('support-modal-ov');
+    const supClose = document.getElementById('support-close');
+    if (supBtn && supOv) supBtn.addEventListener('click', () => { supOv.style.display = 'flex'; });
+    if (supClose && supOv) supClose.addEventListener('click', () => { supOv.style.display = 'none'; });
+    if (supOv) supOv.addEventListener('click', (e) => { if (e.target === supOv) supOv.style.display = 'none'; });
+
+    // 📱 Phone Lockscreen Wallpaper (9:16 1080x1920)
+    document.getElementById('m-wallpaper-btn')?.addEventListener('click', () => {
+      const title = document.getElementById('m-title')?.textContent || 'कविता';
+      const body = txtEl?.textContent || '';
+      const wc = document.createElement('canvas');
+      wc.width = 1080;
+      wc.height = 1920;
+      const wctx = wc.getContext('2d');
+      const g = wctx.createLinearGradient(0, 0, 1080, 1920);
+      g.addColorStop(0, '#040a14');
+      g.addColorStop(0.5, '#0c1b29');
+      g.addColorStop(1, '#05070c');
+      wctx.fillStyle = g;
+      wctx.fillRect(0, 0, 1080, 1920);
+      wctx.strokeStyle = '#d4a574';
+      wctx.lineWidth = 3;
+      wctx.strokeRect(56, 120, 968, 1680);
+      wctx.textAlign = 'center';
+      wctx.fillStyle = '#f4d399';
+      wctx.font = '700 54px "Noto Serif Devanagari", serif';
+      wctx.fillText(title, 540, 420);
+      wctx.fillStyle = '#f5efe6';
+      wctx.font = '400 36px "Noto Serif Devanagari", serif';
+      let y = 560;
+      body.split('\n').slice(0, 10).forEach((l) => {
+        wctx.fillText(l.trim().slice(0, 44), 540, y);
+        y += 66;
+      });
+      wctx.fillStyle = '#d4a574';
+      wctx.font = '600 30px "Noto Serif Devanagari", serif';
+      wctx.fillText('— अवधेश उत्तराखंडी', 540, 1680);
+      const a = document.createElement('a');
+      a.download = `${title.replace(/[^\w\u0900-\u097F-]+/g, '-')}-wallpaper.png`;
+      a.href = wc.toDataURL('image/png');
+      a.click();
+    });
+
+    // 🔤 Hinglish ↔ Devanagari Instant Toggle inside Poem Modal
+    const DEV_TO_ROM = {
+      'अ':'a','आ':'aa','इ':'i','ई':'ee','उ':'u','ऊ':'oo','ऋ':'ri','ए':'e','ऐ':'ai','ओ':'o','औ':'au',
+      'क':'k','ख':'kh','ग':'g','घ':'gh','ङ':'n','च':'ch','छ':'chh','ज':'j','झ':'jh','ञ':'n',
+      'ट':'t','ठ':'th','ड':'d','ढ':'dh','ण':'n','त':'t','थ':'th','द':'d','ध':'dh','न':'n',
+      'प':'p','फ':'ph','ब':'b','भ':'bh','म':'m','य':'y','र':'r','ल':'l','व':'v','श':'sh','ष':'sh','स':'s','ह':'h',
+      'ा':'a','ि':'i','ी':'ee','ु':'u','ू':'oo','े':'e','ै':'ai','ो':'o','ौ':'au','ं':'n','ः':'h','ँ':'n','्':'','।':'.','॥':'.'
+    };
+    let showingHinglish = false;
+    let origHindiText = '';
+    const hingBtn = document.getElementById('m-hinglish-btn');
+    if (hingBtn && txtEl) {
+      hingBtn.addEventListener('click', () => {
+        if (!showingHinglish) {
+          origHindiText = txtEl.textContent;
+          const rom = [...origHindiText].map((ch) => (DEV_TO_ROM[ch] !== undefined ? DEV_TO_ROM[ch] : ch)).join('');
+          txtEl.textContent = rom;
+          showingHinglish = true;
+          hingBtn.textContent = '🔤 हिन्दी';
+        } else {
+          txtEl.textContent = origHindiText;
+          showingHinglish = false;
+          hingBtn.textContent = '🔤 Hinglish';
+        }
+      });
+    }
+    if (typeof global.openMod === 'function') {
+      const prevOpenH = global.openMod;
+      global.openMod = function (id) {
+        showingHinglish = false;
+        if (hingBtn) hingBtn.textContent = '🔤 Hinglish';
+        prevOpenH(id);
+      };
+    }
+
+    // 🎧 Night Poetry Radio Mini-Player
+    const radioPlay = document.getElementById('radio-play-btn');
+    const radioNext = document.getElementById('radio-next-btn');
+    const radioTitle = document.getElementById('radio-now-title');
+    const radioSleep = document.getElementById('radio-sleep-sel');
+    let radioIdx = 0;
+    let radioActive = false;
+    let sleepTimerId = null;
+
+    function playRadioPoem() {
+      const pdRef = typeof PD !== 'undefined' ? PD : global.PD;
+      if (!pdRef || !global.speechSynthesis) return;
+      const keys = Object.keys(pdRef);
+      if (keys.length === 0) return;
+      radioIdx = (radioIdx + keys.length) % keys.length;
+      const p = pdRef[keys[radioIdx]];
+      if (radioTitle) radioTitle.textContent = p.title;
+      global.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(`${p.title}. ${p.text}`);
+      u.lang = 'hi-IN';
+      u.rate = 0.85;
+      u.onend = () => {
+        if (radioActive) {
+          radioIdx++;
+          playRadioPoem();
+        }
+      };
+      global.speechSynthesis.speak(u);
+    }
+
+    if (radioPlay) {
+      radioPlay.addEventListener('click', () => {
+        radioActive = !radioActive;
+        if (radioActive) {
+          radioPlay.textContent = '⏸';
+          playRadioPoem();
+        } else {
+          radioPlay.textContent = '▶';
+          if (global.speechSynthesis) global.speechSynthesis.cancel();
+        }
+      });
+    }
+    if (radioNext) {
+      radioNext.addEventListener('click', () => {
+        radioIdx++;
+        if (radioActive) playRadioPoem();
+      });
+    }
+    if (radioSleep) {
+      radioSleep.addEventListener('change', () => {
+        if (sleepTimerId) clearTimeout(sleepTimerId);
+        const mins = Number(radioSleep.value);
+        if (mins > 0) {
+          sleepTimerId = setTimeout(() => {
+            radioActive = false;
+            if (radioPlay) radioPlay.textContent = '▶';
+            if (global.speechSynthesis) global.speechSynthesis.cancel();
+          }, mins * 60000);
+        }
+      });
+    }
+
+    // 💬 Ask the Poet (Public Q&A Wall)
+    async function loadPublicQnA() {
+      const listEl = document.getElementById('qna-public-list');
+      const client = global.SUPABASE_CONFIG && global.SUPABASE_CONFIG.getClient();
+      if (!listEl || !client) return;
+      try {
+        const { data } = await client.from('poet_qna').select('*').eq('is_published', true).order('created_at', { ascending: false }).limit(10);
+        if (!data || data.length === 0) {
+          listEl.innerHTML = '<div style="font-size:0.82rem;color:#a69d90;">पहला सवाल आप पूछें!</div>';
+          return;
+        }
+        listEl.innerHTML = data.map((q) => `
+          <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(212,165,116,0.16);border-radius:8px;padding:8px 10px;font-size:0.82rem;">
+            <div style="color:#f4d399;"><strong>${escapeHtml(q.visitor_name)}</strong>${q.city ? ` (${escapeHtml(q.city)})` : ''}: ${escapeHtml(q.question)}</div>
+            ${q.answer ? `<div style="color:#9ce8c0;margin-top:3px;">↳ अवधेश जी: ${escapeHtml(q.answer)}</div>` : ''}
+          </div>
+        `).join('');
+      } catch {}
+    }
+    loadPublicQnA();
+
+    const qnaForm = document.getElementById('qna-form');
+    if (qnaForm) {
+      qnaForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const client = global.SUPABASE_CONFIG && global.SUPABASE_CONFIG.getClient();
+        if (!client) return;
+        const visitor_name = document.getElementById('qna-name').value.trim();
+        const city = document.getElementById('qna-city').value.trim();
+        const question = document.getElementById('qna-question').value.trim();
+        const msg = document.getElementById('qna-msg');
+        const { error } = await client.from('poet_qna').insert([{ visitor_name, city, question }]);
+        if (msg) {
+          msg.style.display = 'block';
+          msg.textContent = error ? error.message : '✓ आपका सवाल अवधेश जी तक पहुँच गया है!';
+          msg.style.color = error ? '#ffb4b4' : '#9ce8c0';
+        }
+        if (!error) qnaForm.reset();
       });
     }
   }
