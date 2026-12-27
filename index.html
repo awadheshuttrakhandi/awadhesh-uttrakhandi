@@ -2,7 +2,7 @@
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Awadhesh Uttrakhandi · अवधेश उत्तराखंडी · काव्य संग्रह</title>
 <meta name="description" content="अवधेश उत्तराखंडी — हिमालय की गोद से एक कवि की कविताएँ, कहानियाँ और यादें। Cinematic Hindi poetry collection from the mountains of Uttarakhand.">
 <link rel="canonical" href="https://awadheshuttrakhandi.github.io/awadhesh-uttrakhandi/">
@@ -11,9 +11,11 @@
 <meta property="og:description" content="अवधेश उत्तराखंडी — हिमालय की गोद से एक कवि की कविताएँ, कहानियाँ और यादें।">
 <meta property="og:url" content="https://awadheshuttrakhandi.github.io/awadhesh-uttrakhandi/">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://iili.io/BTK6Nee.png">
-<link rel="icon" type="image/svg+xml" href="assets/images/logo.svg?v=2">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/images/logo.svg?v=2">
+<meta property="og:image" content="https://awadheshuttrakhandi.github.io/awadhesh-uttrakhandi/assets/images/logo.png">
+<link rel="icon" href="https://awadheshuttrakhandi.github.io/awadhesh-uttrakhandi/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="https://awadheshuttrakhandi.github.io/awadhesh-uttrakhandi/assets/images/logo.png">
+<link rel="icon" type="image/svg+xml" href="https://awadheshuttrakhandi.github.io/awadhesh-uttrakhandi/assets/images/logo.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="https://awadheshuttrakhandi.github.io/awadhesh-uttrakhandi/assets/images/logo.png">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#d4a574">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -60,14 +62,23 @@
   --glass-2: rgba(255, 255, 255, 0.07);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; }
+html {
+  scroll-behavior: smooth;
+  scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  max-width: 100%;
+  overflow-x: clip;
+}
 body {
   background: var(--bg-deep);
   color: var(--ink);
   font-family: 'Noto Serif Devanagari', serif;
-  line-height: 1.7;
-  overflow-x: hidden;
+  line-height: 1.75;
+  overflow-wrap: break-word;
+  max-width: 100%;
+  overflow-x: clip;
 }
+:where(a, code) { overflow-wrap: anywhere; }
+img, video, svg { max-inline-size: 100%; height: auto; }
 body.pointer-fine { cursor: none; }
 a { color: inherit; text-decoration: none; }
 button { font-family: inherit; cursor: pointer; }
@@ -296,17 +307,28 @@ img { max-width: 100%; display: block; }
 .nav {
   position: relative; z-index: 10;
   display: flex; align-items: center; justify-content: space-between;
-  padding: 24px 32px;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  padding: 14px 16px;
   max-width: 1280px;
   margin: 0 auto;
   width: 100%;
 }
+.nav-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-inline-size: 0;
+  max-width: 100%;
+}
 .brand {
   font-family: 'Instrument Serif', serif;
-  font-size: 1.75rem;
+  font-size: clamp(1.35rem, 4.5vw, 1.75rem);
   letter-spacing: -0.02em;
   color: var(--ink);
   display: flex; align-items: flex-start;
+  flex-shrink: 0;
 }
 .brand sup { font-size: 0.55em; margin-top: 0.4em; color: var(--gold); }
 .nav-links { display: none; gap: 32px; align-items: center; }
@@ -319,9 +341,13 @@ img { max-width: 100%; display: block; }
 .nav-link.active, .nav-link:hover { color: var(--ink); }
 .nav-cta {
   font-family: 'Inter', sans-serif;
-  font-size: 0.875rem;
+  font-size: 0.78rem;
   color: var(--ink);
-  padding: 10px 24px;
+  padding: 8px 13px;
+  min-block-size: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 999px;
   transition: transform 0.25s;
 }
@@ -330,6 +356,7 @@ img { max-width: 100%; display: block; }
 @media (min-width: 768px) {
   .nav-links { display: flex; }
   .nav { padding: 24px 32px; }
+  .nav-cta { font-size: 0.875rem; padding: 10px 22px; }
 }
 @media (min-width: 1024px) {
   .nav { padding: 24px 48px; }
@@ -367,13 +394,14 @@ img { max-width: 100%; display: block; }
 
 .hero-h1 {
   font-family: 'Instrument Serif', serif;
-  font-size: clamp(3rem, 9vw, 7.5rem);
+  font-size: clamp(2.15rem, 8.5vw, 7.5rem);
   font-weight: 400;
-  line-height: 0.95;
+  line-height: 1.04;
   letter-spacing: -0.03em;
   color: var(--ink);
   max-width: 1100px;
   margin-bottom: 16px;
+  text-wrap: balance;
 }
 .hero-h1 .em { font-style: normal; color: var(--muted); }
 .hero-h1-en {
@@ -475,10 +503,14 @@ img { max-width: 100%; display: block; }
 /* ── SECTIONS ── */
 .section {
   position: relative;
-  padding: 100px 24px;
+  padding: 64px 16px;
   max-width: 1280px;
   margin: 0 auto;
 }
+@media (min-width: 768px) {
+  .section { padding: 100px 24px; }
+}
+.feat-grid > *, .about-grid > *, .foot-grid > *, .poem-grid > * { min-inline-size: 0; }
 .sec-head { text-align: center; margin-bottom: 60px; }
 .sec-num {
   font-family: 'Inter', sans-serif;
@@ -737,9 +769,12 @@ img { max-width: 100%; display: block; }
 }
 .search-box-wrap {
   position: relative;
-  flex: 1;
-  min-width: 220px;
-  max-width: 320px;
+  flex: 1 1 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+@media (min-width: 600px) {
+  .search-box-wrap { flex: 1 1 240px; max-width: 320px; }
 }
 .search-input {
   width: 100%;
@@ -800,15 +835,19 @@ img { max-width: 100%; display: block; }
   align-items: center;
   justify-content: center;
   max-width: 1280px;
-  margin: 0 auto 40px;
-  padding: 0 24px;
+  margin: 0 auto 32px;
+  padding: 0 16px;
 }
 .fb {
   font-family: 'Inter', sans-serif;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 500;
-  letter-spacing: 0.05em;
-  padding: 8px 18px;
+  letter-spacing: 0.04em;
+  padding: 10px 16px;
+  min-block-size: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 999px;
   background: var(--glass);
   color: var(--muted);
@@ -826,10 +865,10 @@ img { max-width: 100%; display: block; }
 .poem-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 24px;
+  gap: 20px;
   max-width: 1280px;
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 16px;
 }
 @media (min-width: 600px) { .poem-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 900px) { .poem-grid { grid-template-columns: repeat(3, 1fr); } }
@@ -1248,34 +1287,41 @@ footer {
   background: transparent;
   border: 1px solid var(--line);
   color: var(--ink);
-  width: 36px; height: 36px;
+  width: 44px; height: 44px;
   border-radius: 50%;
-  font-size: 1rem;
+  font-size: 1.05rem;
   transition: all 0.2s;
   flex-shrink: 0;
 }
 .m-close:hover { background: var(--rose); border-color: var(--rose); }
 .m-body {
-  padding: 28px 24px;
+  padding: 20px 16px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .poem-txt {
   font-family: 'Noto Serif Devanagari', serif;
-  font-size: 1.05rem;
-  line-height: 2;
+  font-size: clamp(1.125rem, 1.05rem + 0.5vw, 1.25rem);
+  line-height: 1.85;
   color: var(--ink-2);
   white-space: pre-line;
+  text-wrap: pretty;
 }
 .m-foot {
   display: flex; justify-content: space-between; align-items: center;
   flex-wrap: wrap; gap: 12px;
-  padding: 18px 24px;
+  padding: 16px;
   border-top: 1px solid var(--line);
 }
 .m-act {
   font-family: 'Inter', sans-serif;
-  font-size: 0.75rem;
-  padding: 9px 16px;
+  font-size: 0.8rem;
+  padding: 10px 14px;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 999px;
   background: var(--glass-2);
   color: var(--ink);
@@ -1290,24 +1336,83 @@ footer {
   letter-spacing: 0.05em;
 }
 
-/* ── UTILITIES ── */
+/* ── UTILITIES & MOBILE-FIRST POLISH ── */
 .search-empty {
   text-align: center;
-  padding: 40px;
+  padding: 40px 16px;
   font-family: 'Noto Serif Devanagari', serif;
   color: var(--muted);
   display: none;
 }
 .search-empty.show { display: block; }
+.aipan-border {
+  background-image: radial-gradient(circle, rgba(212,165,116,0.35) 1.5px, transparent 1.5px);
+  background-size: 14px 14px;
+  background-position: top center;
+}
+.mobile-bottom-nav {
+  display: none;
+}
+@media (max-width: 767px) {
+  body {
+    padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  }
+  .mobile-bottom-nav {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 950;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: rgba(5, 8, 16, 0.94);
+    backdrop-filter: blur(14px);
+    border-top: 1px solid rgba(212, 165, 116, 0.35);
+    padding: 6px max(8px, env(safe-area-inset-left, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-right, 0px));
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.6);
+  }
+  .mbn-btn {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-block-size: 46px;
+    font-size: 0.72rem;
+    font-family: 'Inter', sans-serif;
+    text-decoration: none;
+  }
+  .mbn-btn span:first-child { font-size: 1.05rem; }
+  .mbn-btn:hover, .mbn-btn.active { color: var(--gold-2); }
+  #night-radio-bar {
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+    left: 12px !important;
+    max-width: calc(100vw - 82px) !important;
+  }
+  #reader-palette-wrap {
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+    right: 12px !important;
+  }
+  .vp-two-col {
+    grid-template-columns: 1fr !important;
+  }
+  .btn-anim { padding: 12px 18px; min-block-size: 44px; }
+  .feat-actions { gap: 10px; }
+  .st-info { padding: 18px 16px; }
+  .modal-ov { padding: 12px; }
+  .m-hd { padding: 16px; gap: 12px; }
+  .m-title { font-size: 1.35rem; }
+}
 </style>
 </head>
 <body>
 
 <!-- ══════════════ HERO ══════════════ -->
-<section class="hero">
+<section class="hero" id="home">
   <video
     class="hero-video"
-    autoplay muted loop playsinline
+    autoplay muted loop playsinline preload="metadata"
     src="https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260314_131748_f2ca2a28-fed7-44c8-b9a9-bd9acdd5ec31.mp4"
   ></video>
   <div class="hero-overlay"></div>
@@ -1321,9 +1426,9 @@ footer {
       <a href="#about" class="nav-link">About</a>
       <a href="youtube.html" class="nav-link">YouTube</a>
     </div>
-    <div class="nav-right" style="display:flex;align-items:center;gap:10px;">
+    <div class="nav-right">
       <a href="#poems" class="nav-cta liquid-glass">पढ़ना शुरू करें</a>
-      <button id="nav-share-btn" class="nav-cta liquid-glass" type="button" style="display:none;cursor:pointer;border:1px solid rgba(92,184,138,0.5);color:#9ce8c0;">✍ Share Poem</button>
+      <button id="nav-share-btn" class="nav-cta liquid-glass" type="button" style="display:inline-flex;cursor:pointer;border:1px solid rgba(92,184,138,0.5);color:#9ce8c0;">✍ Share Poem</button>
       <button id="nav-auth-btn" class="nav-cta liquid-glass" type="button" style="cursor:pointer;border:1px solid rgba(212,165,116,0.45);color:#f4d399;">✦ Sign In</button>
       <button id="nav-logout-btn" class="nav-cta liquid-glass" type="button" style="display:none;cursor:pointer;font-size:0.78rem;padding:8px 14px;">Logout</button>
     </div>
@@ -1417,7 +1522,7 @@ footer {
 </section>
 
 <!-- ══════════════ POEM OF THE DAY SPOTLIGHT ══════════════ -->
-<section id="pod-spotlight" style="max-width:1160px;margin:0 auto 24px;padding:0 24px;">
+<section id="pod-spotlight" style="max-width:1160px;margin:0 auto 24px;padding:0 16px;">
   <div style="background:linear-gradient(135deg,rgba(212,165,116,0.12),rgba(8,14,24,0.75));border:1px solid rgba(212,165,116,0.35);border-radius:16px;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
     <div>
       <div style="font-size:0.72rem;letter-spacing:0.2em;color:#d4a574;text-transform:uppercase;">✦ आज की विशेष कविता · POEM OF THE DAY</div>
@@ -1612,7 +1717,7 @@ footer {
     <span class="sec-sub">देवभूमि मानचित्र एवं कवि से संवाद</span>
     <div class="sec-line"></div>
   </div>
-  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;">
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px;">
     <div style="background:rgba(10,15,28,0.72);border:1px solid rgba(212,165,116,0.28);border-radius:16px;padding:22px;">
       <div style="font-family:'Instrument Serif',serif;font-size:1.45rem;color:#f4d399;margin-bottom:8px;">🏔️ Uttarakhand Poetry Map</div>
       <p style="font-size:0.85rem;color:#a69d90;margin-bottom:14px;">जिस देवभूमि से कविताएँ जन्म लेती हैं — किसी भी स्थान पर क्लिक करें:</p>
@@ -1632,12 +1737,12 @@ footer {
     <div style="background:rgba(10,15,28,0.72);border:1px solid rgba(212,165,116,0.28);border-radius:16px;padding:22px;">
       <div style="font-family:'Instrument Serif',serif;font-size:1.45rem;color:#f4d399;margin-bottom:8px;">💬 Ask the Poet · कवि से पूछें</div>
       <form id="qna-form" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
-        <div style="display:flex;gap:8px;">
-          <input id="qna-name" type="text" required placeholder="आपका नाम *" style="flex:1;background:#050810;border:1px solid rgba(212,165,116,0.25);border-radius:8px;padding:8px 10px;color:#fff;font-size:0.82rem;">
-          <input id="qna-city" type="text" placeholder="शहर (जैसे हल्द्वानी)" style="flex:1;background:#050810;border:1px solid rgba(212,165,116,0.25);border-radius:8px;padding:8px 10px;color:#fff;font-size:0.82rem;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input id="qna-name" type="text" required placeholder="आपका नाम *" style="flex:1 1 120px;min-width:0;background:#050810;border:1px solid rgba(212,165,116,0.25);border-radius:8px;padding:10px;color:#fff;font-size:0.85rem;">
+          <input id="qna-city" type="text" placeholder="शहर (जैसे हल्द्वानी)" style="flex:1 1 120px;min-width:0;background:#050810;border:1px solid rgba(212,165,116,0.25);border-radius:8px;padding:10px;color:#fff;font-size:0.85rem;">
         </div>
-        <div style="display:flex;gap:8px;">
-          <input id="qna-question" type="text" required placeholder="अवधेश जी से अपना सवाल या संदेश पूछें…" style="flex:1;background:#050810;border:1px solid rgba(212,165,116,0.25);border-radius:8px;padding:8px 10px;color:#fff;font-size:0.82rem;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input id="qna-question" type="text" required placeholder="अवधेश जी से अपना सवाल या संदेश पूछें…" style="flex:1 1 180px;min-width:0;background:#050810;border:1px solid rgba(212,165,116,0.25);border-radius:8px;padding:10px;color:#fff;font-size:0.85rem;">
           <button type="submit" class="m-act" style="border-color:#d4a574;color:#f4d399;">Send</button>
         </div>
         <span id="qna-msg" style="display:none;font-size:0.78rem;color:#9ce8c0;"></span>
@@ -1727,7 +1832,8 @@ footer {
         <div style="font-family:'Instrument Serif',serif;font-size:1.25rem;color:#f4d399;margin-bottom:10px;">पाठकों की टिप्पणियाँ · Reader Comments</div>
         <form id="m-comment-form" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <input id="mc-name" type="text" required placeholder="आपका नाम…" style="flex:1;min-width:140px;background:#050810;border:1px solid rgba(212,165,116,0.28);border-radius:8px;padding:8px 11px;color:#fff;font-size:0.85rem;">
+            <input id="mc-name" type="text" required placeholder="आपका नाम *" style="flex:1;min-width:120px;background:#050810;border:1px solid rgba(212,165,116,0.28);border-radius:8px;padding:8px 11px;color:#fff;font-size:0.85rem;">
+            <input id="mc-email" type="email" placeholder="Email (optional)…" style="flex:1;min-width:150px;background:#050810;border:1px solid rgba(212,165,116,0.28);border-radius:8px;padding:8px 11px;color:#fff;font-size:0.85rem;">
             <input id="mc-text" type="text" required placeholder="कविता पर अपने विचार लिखें…" style="flex:2;min-width:200px;background:#050810;border:1px solid rgba(212,165,116,0.28);border-radius:8px;padding:8px 11px;color:#fff;font-size:0.85rem;">
             <button type="submit" class="m-act" style="background:rgba(212,165,116,0.18);border-color:#d4a574;color:#f4d399;">Post</button>
           </div>
@@ -1849,7 +1955,7 @@ const PD = {
   dharti: { tag: 'पहाड़ · जीवन', title: 'धरती माँ का प्रकोप', sm: 'https://storymirror.com/read/hindi/poem/dhrtii-maan-kaa-prkop/itdvwijv', img: 'https://cdn.storymirror.com/cover/thumbnail/a1b8e7ae27a644bf13f7c2a2834986d8.jpe', text: 'सिमटता संसार, पृथ्वी का घटता आकार हम सबका है विकार।' },
   aankhen: { tag: 'प्रेम', title: 'तेरी आँखों में प्यार नज़र आता', sm: 'https://storymirror.com/read/hindi/poem/terii-aankhon-men-pyaar-nzr-aataa/jw9axcta', img: 'https://cdn.storymirror.com/cover/thumbnail/fa64bdb63d9c17776a48559e77fa3734.jpe', text: 'कर श्रृंगार सजी हो तुम ज्यूँ दुल्हन कचनार।' },
   bharat: { tag: 'देश', title: 'भरत महान', sm: 'https://storymirror.com/read/hindi/poem/bhrt-mhaan/0oy3q8yc', img: 'https://cdn.storymirror.com/cover/thumbnail/912be8311e2235f720499d7975009404.jpe', text: 'नन्हा सा बालक वो खेलता था सिंह से जो, शौर्य का रस रंग छलका हो।' },
-  naarii: { tag: 'यादें · प्रेम', title: 'नारी', sm: 'https://storymirror.com/read/hindi/poem/naarii/abc123', img: 'https://cdn.storymirror.com/cover/thumbnail/placeholder.jpe', text: 'नारी तू है माँ, नारी तू है बहना। नारी तू है प्रेम, नारी तू है धरना।' },
+  naarii: { tag: 'यादें · प्रेम', title: 'नारी', sm: 'https://storymirror.com/read/hindi/poem/naarii/abc123', img: '', text: 'नारी तू है माँ, नारी तू है बहना। नारी तू है प्रेम, नारी तू है धरना।' },
 };
 
 /* Categories mapping for filter */
@@ -1902,7 +2008,7 @@ try {
     card.onclick = () => openMod(id);
     const tagsHtml = cat.split(' ').map(t => `<span class="ptag">${t}</span>`).join('');
     const imgHtml = p.img
-      ? `<img class="pc-img" src="${p.img}" alt="${p.title}" onerror="this.outerHTML='<div class=pc-ph>${emoji}</div>'">`
+      ? `<img class="pc-img" loading="lazy" decoding="async" src="${p.img}" alt="${p.title}" onerror="this.outerHTML='<div class=pc-ph>${emoji}</div>'">`
       : `<div class="pc-ph">${emoji}</div>`;
     card.innerHTML = `
       <div class="pc-img-wrap">
@@ -2139,7 +2245,7 @@ document.addEventListener('contextmenu', function(e) {
       <p style="font-size:0.82rem;color:#a69d90;margin-top:4px;">आपकी कविता सीधे अवधेश उत्तराखंडी जी के पास भेजी जाएगी।</p>
     </div>
     <form id="visitor-poem-form" style="display:flex;flex-direction:column;gap:12px;">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div class="vp-two-col" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <div style="display:flex;flex-direction:column;gap:4px;">
           <label for="vp-author" style="font-size:0.76rem;color:#a69d90;">Your Name *</label>
           <input id="vp-author" type="text" required placeholder="आपका नाम" style="background:#050810;border:1px solid rgba(212,165,116,0.28);border-radius:8px;padding:9px 11px;color:#fff;font-size:0.9rem;">
@@ -2155,6 +2261,10 @@ document.addEventListener('contextmenu', function(e) {
             <option value="जीवन">जीवन</option>
           </select>
         </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <label for="vp-email" style="font-size:0.76rem;color:#a69d90;">Email / Instagram Handle (Optional)</label>
+        <input id="vp-email" type="text" placeholder="Optional: email ya @username" style="background:#050810;border:1px solid rgba(212,165,116,0.28);border-radius:8px;padding:9px 11px;color:#fff;font-size:0.9rem;">
       </div>
       <div style="display:flex;flex-direction:column;gap:4px;">
         <label for="vp-title" style="font-size:0.76rem;color:#a69d90;">Poem Title *</label>
@@ -2249,6 +2359,14 @@ document.addEventListener('contextmenu', function(e) {
     <option value="20">20m</option>
   </select>
 </div>
+
+<!-- ══════════════ STICKY MOBILE BOTTOM NAV ══════════════ -->
+<nav class="mobile-bottom-nav" aria-label="Mobile Navigation">
+  <a href="#home" class="mbn-btn active"><span>🏠</span><span>Home</span></a>
+  <a href="#poems" class="mbn-btn" id="mbn-cats"><span>📚</span><span>Categories</span></a>
+  <button type="button" class="mbn-btn" id="mbn-search"><span>🔍</span><span>Search</span></button>
+  <button type="button" class="mbn-btn" id="mbn-favs"><span>🔖</span><span>Favourites</span></button>
+</nav>
 
 <!-- ══════════════ FLOATING READER COMFORT PALETTE ══════════════ -->
 <div id="reader-palette-wrap" style="position:fixed;bottom:22px;right:22px;z-index:900;font-family:'Inter',sans-serif;">
