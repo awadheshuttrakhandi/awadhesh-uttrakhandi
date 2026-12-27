@@ -976,32 +976,38 @@
         palPanel.style.display = palPanel.style.display === 'none' ? 'block' : 'none';
       });
     }
+    function applyReaderTheme(mode) {
+      document.body.setAttribute('data-reader-theme', mode || 'dark');
+      try { localStorage.setItem('awadhesh_reader_theme', mode || 'dark'); } catch {}
+      if (mode === 'paper') {
+        document.documentElement.style.setProperty('--bg', '#faf5eb');
+        document.documentElement.style.setProperty('--bg-deep', '#f2e9d8');
+        document.documentElement.style.setProperty('--bg-2', '#ffffff');
+        document.documentElement.style.setProperty('--ink', '#1e1915');
+        document.documentElement.style.setProperty('--ink-2', '#2c251f');
+        document.documentElement.style.setProperty('--muted', '#63584c');
+      } else if (mode === 'sepia') {
+        document.documentElement.style.setProperty('--bg', '#ead8be');
+        document.documentElement.style.setProperty('--bg-deep', '#dec8a8');
+        document.documentElement.style.setProperty('--bg-2', '#f3e5cf');
+        document.documentElement.style.setProperty('--ink', '#2c2115');
+        document.documentElement.style.setProperty('--ink-2', '#3a2b1c');
+        document.documentElement.style.setProperty('--muted', '#6b553f');
+      } else {
+        document.documentElement.style.setProperty('--bg', 'hsl(201, 100%, 13%)');
+        document.documentElement.style.setProperty('--bg-deep', 'hsl(202, 80%, 8%)');
+        document.documentElement.style.setProperty('--bg-2', 'hsl(200, 60%, 16%)');
+        document.documentElement.style.setProperty('--ink', 'hsl(0, 0%, 100%)');
+        document.documentElement.style.setProperty('--ink-2', 'hsl(40, 30%, 92%)');
+        document.documentElement.style.setProperty('--muted', 'hsl(240, 4%, 66%)');
+      }
+    }
+    try {
+      const savedTheme = localStorage.getItem('awadhesh_reader_theme');
+      if (savedTheme && savedTheme !== 'dark') applyReaderTheme(savedTheme);
+    } catch {}
     document.querySelectorAll('.rp-theme-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const mode = btn.dataset.rtheme;
-        if (mode === 'paper') {
-          document.documentElement.style.setProperty('--bg', '#faf5eb');
-          document.documentElement.style.setProperty('--bg-deep', '#f2e9d8');
-          document.documentElement.style.setProperty('--bg-2', '#ffffff');
-          document.documentElement.style.setProperty('--ink', '#1e1915');
-          document.documentElement.style.setProperty('--ink-2', '#2c251f');
-          document.documentElement.style.setProperty('--muted', '#63584c');
-        } else if (mode === 'sepia') {
-          document.documentElement.style.setProperty('--bg', '#ead8be');
-          document.documentElement.style.setProperty('--bg-deep', '#dec8a8');
-          document.documentElement.style.setProperty('--bg-2', '#f3e5cf');
-          document.documentElement.style.setProperty('--ink', '#2c2115');
-          document.documentElement.style.setProperty('--ink-2', '#3a2b1c');
-          document.documentElement.style.setProperty('--muted', '#6b553f');
-        } else {
-          document.documentElement.style.setProperty('--bg', 'hsl(201, 100%, 13%)');
-          document.documentElement.style.setProperty('--bg-deep', 'hsl(202, 80%, 8%)');
-          document.documentElement.style.setProperty('--bg-2', 'hsl(200, 60%, 16%)');
-          document.documentElement.style.setProperty('--ink', 'hsl(0, 0%, 100%)');
-          document.documentElement.style.setProperty('--ink-2', 'hsl(40, 30%, 92%)');
-          document.documentElement.style.setProperty('--muted', 'hsl(240, 4%, 66%)');
-        }
-      });
+      btn.addEventListener('click', () => applyReaderTheme(btn.dataset.rtheme));
     });
 
     // Ambient Canvas Effect (fireflies / snow / sparkles)
