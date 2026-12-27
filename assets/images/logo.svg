@@ -1,12 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
   <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#07121e"/>
+      <stop offset="55%" stop-color="#050810"/>
+      <stop offset="100%" stop-color="#141016"/>
+    </linearGradient>
     <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#f4d399"/>
+      <stop offset="0%" stop-color="#ffe2ad"/>
       <stop offset="50%" stop-color="#d4a574"/>
-      <stop offset="100%" stop-color="#5cb88a"/>
+      <stop offset="100%" stop-color="#a87644"/>
+    </linearGradient>
+    <linearGradient id="peakGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#d4a574" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#5cb88a" stop-opacity="0.08"/>
     </linearGradient>
   </defs>
-  <rect width="192" height="192" rx="36" fill="#050810"/>
-  <rect x="8" y="8" width="176" height="176" rx="30" fill="none" stroke="url(#goldGrad)" stroke-width="4" opacity="0.7"/>
-  <text x="96" y="132" font-size="112" text-anchor="middle" fill="url(#goldGrad)" font-family="serif" font-weight="700">अ</text>
+  <rect width="192" height="192" rx="42" fill="url(#bgGrad)"/>
+  <circle cx="96" cy="96" r="78" fill="none" stroke="url(#goldGrad)" stroke-width="3.5" opacity="0.85"/>
+  <circle cx="96" cy="96" r="70" fill="none" stroke="url(#goldGrad)" stroke-width="1.2" opacity="0.4"/>
+  <!-- Himalayan Mountain Silhouette -->
+  <path d="M26 138 L62 96 L86 120 L114 82 L144 118 L166 138 Z" fill="url(#peakGrad)"/>
+  <!-- Golden Peak Star -->
+  <path d="M96 24 L99 31 L106 34 L99 37 L96 44 L93 37 L86 34 L93 31 Z" fill="#ffe2ad"/>
+  <!-- Literary Devanagari 'अ' -->
+  <text x="96" y="128" font-size="96" text-anchor="middle" fill="url(#goldGrad)" font-family="Georgia, 'Noto Serif Devanagari', serif" font-weight="700">अ</text>
 </svg>
