@@ -130,13 +130,14 @@
   async function loadAllContent() {
     if (!state.client) return;
     try {
-      const [poemsRes, storiesRes, subsRes, statsRes, commentsRes, settingsRes] = await Promise.all([
+      const [poemsRes, storiesRes, subsRes, statsRes, commentsRes, settingsRes, nlRes] = await Promise.all([
         state.client.from('poems').select('*').order('created_at', { ascending: false }),
         state.client.from('stories').select('*').order('created_at', { ascending: false }),
         state.client.from('poem_submissions').select('*').order('created_at', { ascending: false }),
         state.client.from('poem_stats').select('*'),
         state.client.from('poem_comments').select('*').order('created_at', { ascending: false }).limit(25),
-        state.client.from('site_settings').select('*').eq('id', 'main').maybeSingle()
+        state.client.from('site_settings').select('*').eq('id', 'main').maybeSingle(),
+        state.client.from('newsletter_subscribers').select('*').order('created_at', { ascending: false })
       ]);
 
       if (poemsRes.error) throw poemsRes.error;
@@ -147,6 +148,7 @@
       state.submissions = (subsRes && !subsRes.error && subsRes.data) ? subsRes.data : [];
       state.stats = (statsRes && !statsRes.error && statsRes.data) ? statsRes.data : [];
       state.comments = (commentsRes && !commentsRes.error && commentsRes.data) ? commentsRes.data : [];
+      state.subscribers = (nlRes && !nlRes.error && nlRes.data) ? nlRes.data : [];
       state.settings = (settingsRes && !settingsRes.error && settingsRes.data) ? settingsRes.data : {
         id: 'main', announcement: '', ambient_effect: 'fireflies', poem_of_day: 'auto', monthly_goal: 10, allow_submissions: true, admin_theme: 'royal-gold'
       };
@@ -1382,6 +1384,121 @@
         showToast('Instagram PNG downloaded!');
       });
     }
+
+    // Animated Reel Video Generator (Canvas + MediaRecorder)
+    const reelDlBtn = document.getElementById('ig-download-reel');
+    if (reelDlBtn) {
+      reelDlBtn.addEventListener('click', () => {
+        const canvas = document.getElementById('ig-canvas');
+        if (!canvas || !activeIgPoem || typeof canvas.captureStream !== 'function' || typeof MediaRecorder === 'undefined') {
+          showToast('Video recording is not supported in this browser.', true);
+          return;
+        }
+        reelDlBtn.disabled = true;
+        reelDlBtn.textContent = '🎬 Recording 6s Reel…';
+
+        const stream = canvas.captureStream(30);
+        const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+        const chunks = [];
+        recorder.ondataavailable = (ev) => { if (ev.data.size > 0) chunks.push(ev.data); };
+        recorder.onstop = () => {
+          const blob = new Blob(chunks, { type: 'video/webm' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const safeName = (activeIgPoem.title || 'poem').replace(/[^\w\u0900-\u097F-]+/g, '-');
+          a.download = `${safeName}-reel.webm`;
+          a.href = url;
+          a.click();
+          URL.revokeObjectURL(url);
+          reelDlBtn.disabled = false;
+          reelDlBtn.textContent = '🎬 Record & Download Animated Reel Video';
+          showToast('Animated Reel video downloaded!');
+        };
+
+        recorder.start();
+        const start = performance.now();
+        const ctx = canvas.getContext('2d');
+        function animateFrame(now) {
+          const elapsed = now - start;
+          renderInstagramCard(activeIgPoem);
+          // Subtle golden shimmer overlay pulse
+          ctx.fillStyle = `rgba(212, 165, 116, ${0.03 + Math.sin(elapsed * 0.005) * 0.025})`;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          if (elapsed < 6000) {
+            requestAnimationFrame(animateFrame);
+          } else {
+            recorder.stop();
+          }
+        }
+        requestAnimationFrame(animateFrame);
+      });
+    }
+  }
+
+  // ── HINDI RHYME FINDER & IN-BROWSER VOICE RECORDER ──
+  function bindWriterHelpers() {
+    const rhymeMap = {
+      'प्यार': ['संसार', 'बहार', 'इकरार', 'करार', 'यार', 'उपकार', 'अधिकार'],
+      'रात': ['बात', 'साथ', 'बरसात', 'मुलाकात', 'सौगात', 'जज़्बात'],
+      'मन': ['जीवन', 'उपवन', 'नयन', 'गगन', 'पवन', 'चमन', 'वतन'],
+      'दिल': ['महफिल', 'मंजिल', 'मुश्किल', 'कातिल', 'हासिल'],
+      'याद': ['आबाद', 'बर्बाद', 'फरियाद', 'आज़ाद', 'संवाद'],
+      'पहाड़': ['दहाड़', 'उजाड़', 'किवाड़', 'झाड़'],
+      'माँ': ['आसमाँ', 'जहाँ', 'कारवाँ', 'दास्ताँ', 'कहाँ'],
+      'आँसू': ['जादू', 'काबू', 'खुशबू', 'आरज़ू', 'जुस्तजू']
+    };
+    const rInp = document.getElementById('rhyme-input');
+    const rBtn = document.getElementById('rhyme-find-btn');
+    const rOut = document.getElementById('rhyme-results');
+    if (rBtn && rInp && rOut) {
+      rBtn.addEventListener('click', () => {
+        const w = rInp.value.trim();
+        if (!w) return;
+        const found = rhymeMap[w] || Object.entries(rhymeMap).find(([k]) => w.endsWith(k.slice(-1)))?.[1] || ['बहार', 'संसार', 'जीवन', 'पवन', 'रात', 'साथ'];
+        rOut.textContent = `तुकबंदी: ${found.join(' · ')}`;
+      });
+    }
+
+    const recBtn = document.getElementById('mic-record-btn');
+    const audioPrev = document.getElementById('mic-audio-preview');
+    const audioDl = document.getElementById('mic-download-link');
+    let micRecorder = null;
+    let micStream = null;
+    let micChunks = [];
+
+    if (recBtn) {
+      recBtn.addEventListener('click', async () => {
+        if (micRecorder && micRecorder.state === 'recording') {
+          micRecorder.stop();
+          return;
+        }
+        try {
+          micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          micChunks = [];
+          micRecorder = new MediaRecorder(micStream);
+          micRecorder.ondataavailable = (e) => { if (e.data.size > 0) micChunks.push(e.data); };
+          micRecorder.onstop = () => {
+            const blob = new Blob(micChunks, { type: 'audio/webm' });
+            const url = URL.createObjectURL(blob);
+            if (audioPrev) {
+              audioPrev.src = url;
+              audioPrev.classList.remove('hidden');
+            }
+            if (audioDl) {
+              audioDl.href = url;
+              audioDl.classList.remove('hidden');
+            }
+            if (micStream) micStream.getTracks().forEach((t) => t.stop());
+            recBtn.textContent = '● Record Voice';
+            showToast('Voice recording ready!');
+          };
+          micRecorder.start();
+          recBtn.textContent = '⏹ Stop Recording';
+        } catch {
+          showToast('Microphone permission denied or unavailable.', true);
+        }
+      });
+    }
   }
 
   // ── ANALYTICS DASHBOARD ──
@@ -1475,6 +1592,28 @@
             await loadAllContent();
           });
         });
+      }
+    }
+    // Newsletter Subscribers List
+    const subListEl = document.getElementById('an-subscribers-list');
+    if (subListEl) {
+      const subs = state.subscribers || [];
+      if (subs.length === 0) {
+        subListEl.innerHTML = '<div style="color:var(--muted);font-size:0.86rem;">No newsletter subscribers yet.</div>';
+      } else {
+        subListEl.innerHTML = subs
+          .map(
+            (s) => `
+            <div class="an-row-item">
+              <div>
+                <strong style="color:var(--gold-bright);">${escapeHtml(s.name || 'Reader')}</strong>
+                <span style="color:var(--muted);font-size:0.82rem;"> · ${escapeHtml(s.email)}</span>
+              </div>
+              <span style="color:var(--muted);font-size:0.76rem;">${new Date(s.created_at).toLocaleDateString('hi-IN')}</span>
+            </div>
+          `
+          )
+          .join('');
       }
     }
   }
@@ -1756,6 +1895,7 @@
   async function init() {
     bindEvents();
     bindInstagramEvents();
+    bindWriterHelpers();
     bindBookExportEvents();
     bindSettingsEvents();
     updateGreetingAndGoal();
