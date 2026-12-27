@@ -63,6 +63,7 @@
           <option value="midnight-blue">🌌 Midnight Blue</option>
         </select>
         <button id="open-book-btn" class="btn btn-gold btn-sm" title="Export Poetry Book PDF with Front/Back Cover & Index">📖 Book PDF</button>
+        <button id="export-sitemap-btn" class="btn btn-outline btn-sm" title="Download sitemap.xml for Google Search Console">🗺️ Sitemap</button>
         <button id="export-backup-btn" class="btn btn-outline btn-sm" title="Download JSON backup of all poems & stories">⬇ Backup</button>
         <a href="../index.html" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">View Site ↗</a>
         <button id="logout-btn" class="btn btn-outline btn-sm">Logout</button>
@@ -111,8 +112,9 @@
       <nav class="studio-tabs" aria-label="Content Sections">
         <button class="tab-btn active" data-tab="poems">Poems · कविताएँ</button>
         <button class="tab-btn" data-tab="stories">Stories · कहानियाँ</button>
+        <button class="tab-btn" data-tab="stickers">🎨 Sticker Studio</button>
         <button class="tab-btn" data-tab="submissions">Submissions · पाठकों की कविताएँ <span id="sub-badge" class="badge hidden">0</span></button>
-        <button class="tab-btn" data-tab="analytics">📊 Analytics · आँकड़े</button>
+        <button class="tab-btn" data-tab="analytics">📊 Analytics & Q&A</button>
         <button class="tab-btn" data-tab="settings">⚙️ Site Settings</button>
       </nav>
 
@@ -120,7 +122,13 @@
       <section id="tab-poems" class="tab-panel active">
         <div class="panel-header">
           <h2>Manage Poems</h2>
-          <button id="new-poem-btn" class="btn btn-gold">+ New Poem</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <label class="btn btn-outline btn-sm" style="cursor:pointer;" title="Import poems from a JSON or TXT file">
+              📥 Bulk Import
+              <input type="file" id="bulk-import-input" accept=".json,.txt" class="hidden" />
+            </label>
+            <button id="new-poem-btn" class="btn btn-gold">+ New Poem</button>
+          </div>
         </div>
 
         <div class="toolbar">
@@ -218,12 +226,116 @@
           <h3>💌 Newsletter Subscribers · पाठक सूची</h3>
           <div id="an-subscribers-list" class="an-list"></div>
         </div>
+        <div class="an-panel" style="margin-top:20px;">
+          <h3>💬 Ask the Poet (Q&amp;A Moderation) · कवि से सवाल</h3>
+          <div id="an-qna-list" class="an-list"></div>
+        </div>
+      </section>
+
+      <!-- ── UTTARAKHAND STICKER STUDIO TAB ── -->
+      <section id="tab-stickers" class="tab-panel hidden">
+        <div class="panel-header">
+          <h2>🎨 Uttarakhand &amp; Awadhesh Sticker Studio</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" id="stk-preset-uk" class="btn btn-outline btn-sm">🏔️ Load Uttarakhand Crest</button>
+            <button type="button" id="stk-clear" class="btn btn-danger btn-sm">Clear Canvas</button>
+          </div>
+        </div>
+
+        <div class="sticker-studio-grid">
+          <div class="sticker-canvas-box">
+            <canvas id="sticker-canvas" width="512" height="512"></canvas>
+            <div style="display:flex;gap:8px;width:100%;">
+              <button type="button" id="stk-dl-512" class="btn btn-gold btn-sm" style="flex:1;">⬇ Sticker PNG (512px)</button>
+              <button type="button" id="stk-dl-1080" class="btn btn-outline btn-sm" style="flex:1;">⬇ HD PNG (1080px)</button>
+            </div>
+          </div>
+
+          <div class="an-panel">
+            <h3>1. Add Uttarakhand &amp; Poetry Parts (Part-by-Part)</h3>
+            <div class="sticker-parts-grid" id="sticker-parts-palette">
+              <button type="button" class="part-chip" data-part="mountain">🏔️ Himalayas</button>
+              <button type="button" class="part-chip" data-part="temple">🛕 Kedarnath</button>
+              <button type="button" class="part-chip" data-part="pine">🌲 Deodar Tree</button>
+              <button type="button" class="part-chip" data-part="buransh">🌺 Buransh</button>
+              <button type="button" class="part-chip" data-part="diya">🪔 Golden Diya</button>
+              <button type="button" class="part-chip" data-part="quill">✒️ Poet Quill</button>
+              <button type="button" class="part-chip" data-part="moon">🌙 Moon</button>
+              <button type="button" class="part-chip" data-part="sun">☀️ Mountain Sun</button>
+              <button type="button" class="part-chip" data-part="ring">⭕ Gold Ring</button>
+              <button type="button" class="part-chip" data-part="badge_au">🏷️ अवधेश उत्तराखंडी</button>
+              <button type="button" class="part-chip" data-part="badge_pahar">🏷️ मेरा पहाड़</button>
+              <button type="button" class="part-chip" data-part="badge_dev">🏷️ देवभूमि</button>
+              <button type="button" class="part-chip" data-part="badge_handle">🏷️ @Awadhesh</button>
+            </div>
+
+            <div class="form-row" style="margin-bottom:12px;">
+              <div class="field">
+                <label for="stk-custom-text">Add Custom Hindi / English Text</label>
+                <div style="display:flex;gap:6px;">
+                  <input type="text" id="stk-custom-text" placeholder="e.g. जय माँ दूनागिरी" />
+                  <button type="button" id="stk-add-text-btn" class="btn btn-gold btn-sm">+ Add</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="stk-bg-mode">Sticker Background</label>
+                <select id="stk-bg-mode">
+                  <option value="transparent">Transparent (WhatsApp Sticker)</option>
+                  <option value="midnight">Midnight Circle Badge</option>
+                  <option value="gold">Antique Gold Medallion</option>
+                  <option value="himalaya">Himalayan Teal Badge</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field" style="margin-bottom:14px;">
+              <label for="stk-gemini-prompt">✨ Gemini AI Sticker &amp; Quote Generator (Optional Free Gemini API Key)</label>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <input type="password" id="stk-gemini-key" placeholder="Gemini API Key (AIza...)" style="flex:1;min-width:140px;" />
+                <input type="text" id="stk-gemini-prompt" placeholder="Topic e.g. उत्तराखंड की सुबह, पहाड़ प्रेम…" style="flex:2;min-width:160px;" />
+                <button type="button" id="stk-gemini-btn" class="btn btn-gold btn-sm">✨ AI Generate</button>
+              </div>
+            </div>
+
+            <h3>2. Layers &amp; Part Controls (Drag on Canvas or Tune Below)</h3>
+            <div id="sticker-layers-list" class="layer-list"></div>
+
+            <div id="sticker-inspector" class="form-row hidden">
+              <div class="field">
+                <label for="stk-x">Position X</label>
+                <input type="range" id="stk-x" min="20" max="492" value="256" />
+              </div>
+              <div class="field">
+                <label for="stk-y">Position Y</label>
+                <input type="range" id="stk-y" min="20" max="492" value="256" />
+              </div>
+              <div class="field">
+                <label for="stk-scale">Size / Scale</label>
+                <input type="range" id="stk-scale" min="0.3" max="2.5" step="0.05" value="1" />
+              </div>
+              <div class="field">
+                <label for="stk-rot">Rotate (°)</label>
+                <input type="range" id="stk-rot" min="-180" max="180" value="0" />
+              </div>
+              <div class="field">
+                <label for="stk-color">Color</label>
+                <input type="color" id="stk-color" value="#f4d399" style="height:36px;padding:2px;" />
+              </div>
+              <div class="field" style="justify-content:flex-end;">
+                <div style="display:flex;gap:6px;">
+                  <button type="button" id="stk-layer-up" class="btn btn-outline btn-sm">↑ Up</button>
+                  <button type="button" id="stk-layer-del" class="btn btn-danger btn-sm">Delete Part</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- ── SITE SETTINGS TAB ── -->
       <section id="tab-settings" class="tab-panel hidden">
         <div class="panel-header">
-          <h2>Live Website Decoration & Controls · सेटिंग्स</h2>
+          <h2>Live Website Decoration &amp; Controls · सेटिंग्स</h2>
         </div>
         <form id="site-settings-form" class="an-panel editor-form">
           <div class="field">
@@ -252,6 +364,22 @@
               <label for="set-monthly-goal">Monthly Writing Goal (Poems)</label>
               <input type="number" id="set-monthly-goal" min="1" max="100" value="10" />
             </div>
+            <div class="field">
+              <label for="set-support-upi">☕ Support / Chai UPI ID (Optional)</label>
+              <input type="text" id="set-support-upi" placeholder="e.g. awadhesh@upi" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label for="set-event-title">🎤 Next Live / Kavi Sammelan Title (Optional)</label>
+              <input type="text" id="set-event-title" placeholder="e.g. YouTube Live काव्य संध्या" />
+            </div>
+            <div class="field">
+              <label for="set-event-date">Live Event Date &amp; Time</label>
+              <input type="datetime-local" id="set-event-date" />
+            </div>
+          </div>
+          <div class="form-row">
             <div class="field" style="justify-content:flex-end;">
               <label class="checkbox-field">
                 <input type="checkbox" id="set-allow-subs" checked />
@@ -516,9 +644,11 @@
             <textarea id="ig-caption" rows="5"></textarea>
           </div>
           <div class="ig-btn-stack">
-            <button type="button" id="ig-copy-caption" class="btn btn-outline btn-full">📋 Copy Caption & Hashtags</button>
-            <button type="button" id="ig-download-png" class="btn btn-gold btn-full">⬇ Download Instagram PNG</button>
-            <button type="button" id="ig-download-reel" class="btn btn-outline btn-full">🎬 Record & Download Animated Reel Video</button>
+            <button type="button" id="ig-copy-caption" class="btn btn-outline btn-full">📋 Copy Caption &amp; Hashtags</button>
+            <button type="button" id="ig-download-png" class="btn btn-gold btn-full">⬇ Download Instagram PNG (1080×1350)</button>
+            <button type="button" id="ig-download-carousel" class="btn btn-outline btn-full">🖼 Download Carousel Slides (Multi-PNG)</button>
+            <button type="button" id="ig-download-yt-thumb" class="btn btn-outline btn-full">📺 Download YouTube Thumbnail (1280×720)</button>
+            <button type="button" id="ig-download-reel" class="btn btn-outline btn-full">🎬 Record &amp; Download Animated Reel Video</button>
             <a href="https://www.instagram.com/" target="_blank" rel="noopener" class="btn btn-ghost btn-full">Open Instagram ↗</a>
           </div>
         </div>
