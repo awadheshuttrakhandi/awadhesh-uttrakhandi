@@ -15,6 +15,9 @@
 <link rel="icon" type="image/svg+xml" href="https://awadheshuttrakhandi.github.io/awadhesh-uttrakhandi/assets/images/logo.svg">
 <link rel="icon" type="image/png" sizes="48x48" href="https://iili.io/BTK6Nee.png">
 <link rel="apple-touch-icon" sizes="180x180" href="https://iili.io/BTK6Nee.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#d4a574">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -1422,8 +1425,13 @@ footer {
       <div id="pod-title" style="font-family:'Noto Serif Devanagari',serif;font-size:1.3rem;color:#f4d399;margin-top:2px;">पहाड़ की पहाड़ियात</div>
       <div id="pod-excerpt" style="font-family:'Noto Serif Devanagari',serif;font-size:0.88rem;color:#c7bfb4;margin-top:2px;">जब भी सोचता हूँ मैं ओ पहाड़ तेरी पहाड़ियात के बारे में…</div>
     </div>
-    <button type="button" id="pod-read-btn" class="btn-c" style="font-size:0.8rem;padding:10px 20px;cursor:pointer;">पढ़ें →</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <button type="button" id="pod-read-btn" class="btn-c" style="font-size:0.8rem;padding:10px 20px;cursor:pointer;">पढ़ें →</button>
+      <button type="button" id="reel-mode-btn" class="btn-g" style="font-size:0.78rem;padding:9px 16px;cursor:pointer;border:1px solid rgba(212,165,116,0.4);">📱 Reel Mode</button>
+      <button type="button" id="pwa-install-btn" class="btn-g" style="display:none;font-size:0.78rem;padding:9px 16px;cursor:pointer;border:1px solid rgba(92,184,138,0.5);color:#9ce8c0;">📲 Install App</button>
+    </div>
   </div>
+  <div id="shayari-ticker" style="margin-top:10px;text-align:center;font-family:'Noto Serif Devanagari',serif;font-size:0.88rem;color:#d4a574;min-height:22px;transition:opacity 0.4s ease;"></div>
 </section>
 
 <!-- ══════════════ FILTER + SEARCH ══════════════ -->
@@ -1604,11 +1612,18 @@ footer {
       </div>
     </div>
     <div>
-      <div class="foot-h">Connect</div>
-      <div class="foot-links">
+      <div class="foot-h">Newsletter · नई कविता अलर्ट</div>
+      <form id="newsletter-form" style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+        <input id="nl-name" type="text" placeholder="आपका नाम" style="background:#050810;border:1px solid rgba(212,165,116,0.28);border-radius:8px;padding:7px 10px;color:#fff;font-size:0.82rem;">
+        <div style="display:flex;gap:6px;">
+          <input id="nl-email" type="email" required placeholder="Email address…" style="flex:1;background:#050810;border:1px solid rgba(212,165,116,0.28);border-radius:8px;padding:7px 10px;color:#fff;font-size:0.82rem;">
+          <button type="submit" style="background:linear-gradient(135deg,#d4a574,#b88452);color:#050810;border:none;border-radius:8px;padding:7px 12px;font-weight:600;font-size:0.8rem;cursor:pointer;">Join</button>
+        </div>
+        <span id="nl-msg" style="font-size:0.78rem;color:#9ce8c0;display:none;"></span>
+      </form>
+      <div class="foot-links" style="margin-top:12px;">
         <a href="https://www.youtube.com/@awadheshuttrakhandi" target="_blank">YouTube Channel</a>
         <a href="https://storymirror.com/profile/mnr7gsj8/awadhesh-uttrakhandi" target="_blank">StoryMirror</a>
-        <a href="https://jkrmdiaries.blogspot.com" target="_blank">JKRM Diaries Blog</a>
         <a href="mailto:Umbrixbloxd@gmail.com">Contact Email</a>
       </div>
     </div>
@@ -1630,7 +1645,10 @@ footer {
       </div>
       <button class="m-close" onclick="closeMod()">✕</button>
     </div>
-    <div class="m-body">
+    <div class="m-body" id="m-scroll-body">
+      <div style="position:sticky;top:0;height:3px;background:rgba(255,255,255,0.06);margin:-12px 0 12px;border-radius:999px;overflow:hidden;z-index:5;">
+        <div id="m-progress-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#d4a574,#f4d399);transition:width 0.1s linear;"></div>
+      </div>
       <div id="m-tools" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid rgba(212,165,116,0.18);">
         <button type="button" id="m-listen-btn" class="m-act" title="Listen in Hindi Voice">🎙️ कविता सुनें</button>
         <button type="button" id="m-ambience-btn" class="m-act" title="Toggle Himalayan Ambient Sound">🏔️ पहाड़ी ध्वनि</button>
@@ -1640,9 +1658,17 @@ footer {
         <button type="button" id="m-copy-link" class="m-act" title="Copy Direct Poem Link">🔗 Link</button>
         <button type="button" id="m-bookmark-btn" class="m-act" title="Bookmark Poem">🔖 Save</button>
         <button type="button" id="m-card-dl" class="m-act" title="Download Shareable Poem Card PNG">🖼 Card</button>
+        <button type="button" id="m-qr-btn" class="m-act" title="QR Code for this Poem">📱 QR</button>
+        <button type="button" id="m-next-btn" class="m-act" title="Next Poem">⏭ Next</button>
         <span id="m-views-badge" style="margin-left:auto;font-size:0.78rem;color:#d4a574;">👁 0 views</span>
       </div>
       <div class="poem-txt" id="m-txt"></div>
+      <div id="m-reactions-bar" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:20px;padding-top:14px;border-top:1px dashed rgba(212,165,116,0.2);">
+        <button type="button" class="m-act" data-react="wah">❤️ वाह! <span id="rx-wah">0</span></button>
+        <button type="button" class="m-act" data-react="bhavuk">🥹 भावुक <span id="rx-bhavuk">0</span></button>
+        <button type="button" class="m-act" data-react="pahadi">🏔️ पहाड़ी दिल <span id="rx-pahadi">0</span></button>
+        <button type="button" class="m-act" data-react="naman">🙏 नमन <span id="rx-naman">0</span></button>
+      </div>
       <div id="m-comments-sec" style="margin-top:26px;padding-top:18px;border-top:1px solid rgba(212,165,116,0.2);">
         <div style="font-family:'Instrument Serif',serif;font-size:1.25rem;color:#f4d399;margin-bottom:10px;">पाठकों की टिप्पणियाँ · Reader Comments</div>
         <form id="m-comment-form" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
@@ -2114,6 +2140,35 @@ document.addEventListener('contextmenu', function(e) {
     <div style="text-align:center;margin-top:14px;font-size:0.8rem;color:#a69d90;">
       <button id="site-auth-toggle" type="button" style="background:transparent;border:none;color:#d4a574;cursor:pointer;text-decoration:underline;font-size:0.8rem;">New visitor? Create an account</button>
     </div>
+  </div>
+</div>
+
+<!-- ══════════════ REEL SWIPE POETRY READER MODAL ══════════════ -->
+<div id="reel-modal-ov" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(4,6,12,0.96);backdrop-filter:blur(12px);align-items:center;justify-content:center;padding:16px;">
+  <div style="width:100%;max-width:440px;min-height:76vh;max-height:90vh;background:linear-gradient(160deg,#09121e,#05070c);border:1px solid rgba(212,165,116,0.45);border-radius:22px;padding:28px 22px;display:flex;flex-direction:column;justify-content:space-between;position:relative;color:#f5efe6;box-shadow:0 28px 80px rgba(0,0,0,0.85);">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span id="reel-cat" style="font-size:0.76rem;color:#d4a574;letter-spacing:0.14em;text-transform:uppercase;">काव्य</span>
+      <button id="reel-close" type="button" style="background:transparent;border:none;color:#a69d90;font-size:1.3rem;cursor:pointer;">✕</button>
+    </div>
+    <div style="text-align:center;overflow-y:auto;padding:16px 4px;">
+      <h3 id="reel-title" style="font-family:'Noto Serif Devanagari',serif;font-size:1.6rem;color:#f4d399;margin-bottom:14px;"></h3>
+      <div id="reel-body" style="font-family:'Noto Serif Devanagari',serif;white-space:pre-line;line-height:1.95;font-size:1.05rem;"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding-top:12px;border-top:1px solid rgba(212,165,116,0.2);">
+      <button id="reel-prev" type="button" class="m-act">← पिछली</button>
+      <span id="reel-counter" style="font-size:0.78rem;color:#a69d90;">1 / 1</span>
+      <button id="reel-next" type="button" class="m-act">अगली →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ QR CODE MODAL ══════════════ -->
+<div id="qr-modal-ov" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(4,6,12,0.85);align-items:center;justify-content:center;padding:20px;">
+  <div style="background:#0b0f1c;border:1px solid rgba(212,165,116,0.45);border-radius:16px;padding:24px;text-align:center;color:#f5efe6;max-width:320px;width:100%;position:relative;">
+    <button id="qr-close" type="button" style="position:absolute;top:10px;right:14px;background:transparent;border:none;color:#a69d90;font-size:1.2rem;cursor:pointer;">✕</button>
+    <h4 id="qr-poem-title" style="font-family:'Noto Serif Devanagari',serif;color:#f4d399;margin-bottom:12px;">QR Code</h4>
+    <img id="qr-img" src="" alt="QR Code" style="width:200px;height:200px;border-radius:10px;background:#fff;padding:8px;margin:0 auto 10px;display:block;" />
+    <p style="font-size:0.78rem;color:#a69d90;">Scan to open & read this poem directly</p>
   </div>
 </div>
 
