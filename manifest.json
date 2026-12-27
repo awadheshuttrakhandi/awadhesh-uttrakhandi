@@ -1,0 +1,27 @@
+{
+  "id": "/awadhesh-uttrakhandi/",
+  "name": "अवधेश उत्तराखंडी · काव्य संग्रह",
+  "short_name": "Awadhesh Poetry",
+  "description": "अवधेश उत्तराखंडी — हिमालय की गोद से कविताएँ, कहानियाँ और यादें।",
+  "start_url": "/awadhesh-uttrakhandi/",
+  "scope": "/awadhesh-uttrakhandi/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050810",
+  "theme_color": "#d4a574",
+  "lang": "hi",
+  "icons": [
+    {
+      "src": "https://awadheshuttrakhandi.github.io/awadhesh-uttrakhandi/assets/images/logo.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://iili.io/BTK6Nee.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
