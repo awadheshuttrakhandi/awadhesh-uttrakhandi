@@ -1090,6 +1090,190 @@
         await loadModalComments(activePoemKey);
       });
     }
+
+    // Reading Progress Bar inside Modal
+    const scrollBody = document.getElementById('m-scroll-body');
+    const progBar = document.getElementById('m-progress-bar');
+    if (scrollBody && progBar) {
+      scrollBody.addEventListener('scroll', () => {
+        const max = scrollBody.scrollHeight - scrollBody.clientHeight;
+        const pct = max > 0 ? Math.round((scrollBody.scrollTop / max) * 100) : 0;
+        progBar.style.width = `${pct}%`;
+      });
+    }
+
+    // Emoji Reactions (poem_reactions)
+    async function loadReactionsForPoem(poemKey) {
+      const client = global.SUPABASE_CONFIG && global.SUPABASE_CONFIG.getClient();
+      const setRx = (k, v) => {
+        const el = document.getElementById(`rx-${k}`);
+        if (el) el.textContent = v || 0;
+      };
+      ['wah', 'bhavuk', 'pahadi', 'naman'].forEach((k) => setRx(k, 0));
+      if (!client || !poemKey) return;
+      try {
+        const { data } = await client.from('poem_reactions').select('*').eq('poem_key', poemKey).maybeSingle();
+        if (data) {
+          setRx('wah', data.wah);
+          setRx('bhavuk', data.bhavuk);
+          setRx('pahadi', data.pahadi);
+          setRx('naman', data.naman);
+        }
+      } catch {}
+    }
+
+    document.querySelectorAll('#m-reactions-bar [data-react]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const client = global.SUPABASE_CONFIG && global.SUPABASE_CONFIG.getClient();
+        if (!client || !activePoemKey) return;
+        const type = btn.dataset.react;
+        const { data } = await client.rpc('increment_poem_reaction', { p_key: activePoemKey, p_type: type });
+        if (data) {
+          const el = document.getElementById(`rx-${type}`);
+          if (el) el.textContent = data[type] || 0;
+        }
+      });
+    });
+
+    // Next Poem Button inside Modal
+    const nextBtn = document.getElementById('m-next-btn');
+    if (nextBtn) {
+      nextBtn.addEventListener('click', () => {
+        const pdRef = typeof PD !== 'undefined' ? PD : global.PD;
+        if (!pdRef) return;
+        const keys = Object.keys(pdRef);
+        const idx = keys.indexOf(activePoemKey);
+        const nextKey = keys[(idx + 1) % keys.length];
+        if (nextKey) global.openMod(nextKey);
+      });
+    }
+
+    // QR Code Modal
+    const qrBtn = document.getElementById('m-qr-btn');
+    const qrOv = document.getElementById('qr-modal-ov');
+    const qrClose = document.getElementById('qr-close');
+    const qrImg = document.getElementById('qr-img');
+    const qrTitle = document.getElementById('qr-poem-title');
+    if (qrBtn && qrOv && qrImg) {
+      qrBtn.addEventListener('click', () => {
+        const title = document.getElementById('m-title')?.textContent || 'कविता';
+        if (qrTitle) qrTitle.textContent = title;
+        qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(getShareUrl())}`;
+        qrOv.style.display = 'flex';
+      });
+    }
+    if (qrClose && qrOv) qrClose.addEventListener('click', () => { qrOv.style.display = 'none'; });
+    if (qrOv) qrOv.addEventListener('click', (e) => { if (e.target === qrOv) qrOv.style.display = 'none'; });
+
+    if (typeof global.openMod === 'function') {
+      const prevOpen2 = global.openMod;
+      global.openMod = function (id) {
+        prevOpen2(id);
+        activePoemKey = id;
+        if (progBar) progBar.style.width = '0%';
+        loadReactionsForPoem(id);
+      };
+    }
+
+    // Reel / Swipe Poetry Reader Mode
+    const reelBtn = document.getElementById('reel-mode-btn');
+    const reelOv = document.getElementById('reel-modal-ov');
+    const reelClose = document.getElementById('reel-close');
+    const reelPrev = document.getElementById('reel-prev');
+    const reelNext = document.getElementById('reel-next');
+    let reelIdx = 0;
+
+    function renderReelSlide() {
+      const pdRef = typeof PD !== 'undefined' ? PD : global.PD;
+      if (!pdRef) return;
+      const keys = Object.keys(pdRef);
+      if (keys.length === 0) return;
+      reelIdx = (reelIdx + keys.length) % keys.length;
+      const p = pdRef[keys[reelIdx]];
+      document.getElementById('reel-cat').textContent = p.tag || p.category || 'काव्य';
+      document.getElementById('reel-title').textContent = p.title;
+      document.getElementById('reel-body').textContent = p.text;
+      document.getElementById('reel-counter').textContent = `${reelIdx + 1} / ${keys.length}`;
+    }
+
+    if (reelBtn && reelOv) {
+      reelBtn.addEventListener('click', () => {
+        reelIdx = 0;
+        renderReelSlide();
+        reelOv.style.display = 'flex';
+      });
+    }
+    if (reelClose && reelOv) reelClose.addEventListener('click', () => { reelOv.style.display = 'none'; });
+    if (reelPrev) reelPrev.addEventListener('click', () => { reelIdx--; renderReelSlide(); });
+    if (reelNext) reelNext.addEventListener('click', () => { reelIdx++; renderReelSlide(); });
+
+    // 2-Line Shayari / Muktak Live Ticker
+    const tickerEl = document.getElementById('shayari-ticker');
+    if (tickerEl) {
+      let tickIdx = 0;
+      const rotateTicker = () => {
+        const pdRef = typeof PD !== 'undefined' ? PD : global.PD;
+        if (!pdRef) return;
+        const keys = Object.keys(pdRef);
+        if (keys.length === 0) return;
+        const p = pdRef[keys[tickIdx % keys.length]];
+        tickIdx++;
+        const firstLine = (p.text || '').split('\n')[0] || '';
+        tickerEl.style.opacity = '0';
+        setTimeout(() => {
+          tickerEl.textContent = `“${firstLine}” — ${p.title}`;
+          tickerEl.style.opacity = '1';
+        }, 250);
+      };
+      rotateTicker();
+      setInterval(rotateTicker, 8000);
+    }
+
+    // Newsletter Subscribe Form
+    const nlForm = document.getElementById('newsletter-form');
+    const nlName = document.getElementById('nl-name');
+    const nlEmail = document.getElementById('nl-email');
+    const nlMsg = document.getElementById('nl-msg');
+    if (nlForm) {
+      nlForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const client = global.SUPABASE_CONFIG && global.SUPABASE_CONFIG.getClient();
+        if (!client) return;
+        const { error } = await client.from('newsletter_subscribers').insert([
+          { name: nlName.value.trim(), email: nlEmail.value.trim() }
+        ]);
+        nlMsg.style.display = 'block';
+        if (error) {
+          nlMsg.textContent = error.code === '23505' ? 'आप पहले से जुड़े हुए हैं!' : error.message;
+          nlMsg.style.color = '#f4d399';
+          return;
+        }
+        nlForm.reset();
+        nlMsg.textContent = '✓ धन्यवाद! नई कविता आने पर आपको सूचना मिलेगी।';
+        nlMsg.style.color = '#9ce8c0';
+      });
+    }
+
+    // PWA Install Prompt + Service Worker Registration
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    let deferredInstallPrompt = null;
+    const installBtn = document.getElementById('pwa-install-btn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (installBtn) installBtn.style.display = 'inline-flex';
+    });
+    if (installBtn) {
+      installBtn.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        installBtn.style.display = 'none';
+      });
+    }
   }
 
   document.addEventListener('DOMContentLoaded', () => {
