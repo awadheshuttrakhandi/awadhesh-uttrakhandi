@@ -1426,9 +1426,19 @@ footer {
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
       <button type="button" id="pod-read-btn" class="btn-c" style="font-size:0.8rem;padding:10px 20px;cursor:pointer;">पढ़ें →</button>
+      <button type="button" id="surprise-poem-btn" class="btn-g" style="font-size:0.78rem;padding:9px 14px;cursor:pointer;border:1px solid rgba(212,165,116,0.4);">🎲 Surprise Me</button>
       <button type="button" id="reel-mode-btn" class="btn-g" style="font-size:0.78rem;padding:9px 16px;cursor:pointer;border:1px solid rgba(212,165,116,0.4);">📱 Reel Mode</button>
       <button type="button" id="pwa-install-btn" class="btn-g" style="display:none;font-size:0.78rem;padding:9px 16px;cursor:pointer;border:1px solid rgba(92,184,138,0.5);color:#9ce8c0;">📲 Install App</button>
     </div>
+  </div>
+  <div id="live-event-bar" style="display:none;margin-top:10px;background:rgba(232,74,95,0.12);border:1px solid rgba(232,74,95,0.4);border-radius:12px;padding:10px 16px;text-align:center;font-size:0.86rem;color:#ffd2d7;"></div>
+  <div id="mood-matcher" style="margin-top:12px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;">
+    <span style="font-size:0.78rem;color:#a69d90;">आज आपका मूड:</span>
+    <button type="button" class="m-act mood-pill" data-mood="प्रेम">💖 रोमांटिक</button>
+    <button type="button" class="m-act mood-pill" data-mood="यादें">🌙 भावुक / यादें</button>
+    <button type="button" class="m-act mood-pill" data-mood="भक्ति">🕉️ भक्तिमय</button>
+    <button type="button" class="m-act mood-pill" data-mood="पहाड़">🏔️ पहाड़ी सुकून</button>
+    <button type="button" class="m-act mood-pill" data-mood="देश">🇮🇳 जोश / देशभक्ति</button>
   </div>
   <div id="shayari-ticker" style="margin-top:10px;text-align:center;font-family:'Noto Serif Devanagari',serif;font-size:0.88rem;color:#d4a574;min-height:22px;transition:opacity 0.4s ease;"></div>
 </section>
@@ -1594,6 +1604,49 @@ footer {
   </div>
 </section>
 
+<!-- ══════════════ UTTARAKHAND HERITAGE MAP & ASK THE POET Q&A ══════════════ -->
+<section class="section" id="uttarakhand-heritage" style="padding-top:20px;">
+  <div class="sec-head">
+    <span class="sec-num">05 / HERITAGE &amp; Q&amp;A</span>
+    <h2 class="sec-title">Devbhoomi &amp; Reader Corner</h2>
+    <span class="sec-sub">देवभूमि मानचित्र एवं कवि से संवाद</span>
+    <div class="sec-line"></div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;">
+    <div style="background:rgba(10,15,28,0.72);border:1px solid rgba(212,165,116,0.28);border-radius:16px;padding:22px;">
+      <div style="font-family:'Instrument Serif',serif;font-size:1.45rem;color:#f4d399;margin-bottom:8px;">🏔️ Uttarakhand Poetry Map</div>
+      <p style="font-size:0.85rem;color:#a69d90;margin-bottom:14px;">जिस देवभूमि से कविताएँ जन्म लेती हैं — किसी भी स्थान पर क्लिक करें:</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+        <button type="button" class="m-act uk-spot-btn" data-poem="drona">🛕 माँ दूनागिरी</button>
+        <button type="button" class="m-act uk-spot-btn" data-poem="pahar">🏔️ अल्मोड़ा पहाड़</button>
+        <button type="button" class="m-act uk-spot-btn" data-poem="bububazar">🛍️ पहाड़ी बाज़ार</button>
+        <button type="button" class="m-act uk-spot-btn" data-poem="mahadev">🕉️ केदारनाथ / शिव</button>
+        <button type="button" class="m-act uk-spot-btn" data-poem="surmai">🌅 हिमालयी सुबह</button>
+      </div>
+      <div style="border-top:1px dashed rgba(212,165,116,0.2);padding-top:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <span style="font-size:0.82rem;color:#d4a574;">☕ क्या आपको कविताएँ पसंद आईं?</span>
+        <button type="button" id="open-support-btn" class="m-act" style="border-color:#d4a574;color:#f4d399;">☕ Support Poet</button>
+      </div>
+    </div>
+
+    <div style="background:rgba(10,15,28,0.72);border:1px solid rgba(212,165,116,0.28);border-radius:16px;padding:22px;">
+      <div style="font-family:'Instrument Serif',serif;font-size:1.45rem;color:#f4d399;margin-bottom:8px;">💬 Ask the Poet · कवि से पूछें</div>
+      <form id="qna-form" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+        <div style="display:flex;gap:8px;">
+          <input id="qna-name" type="text" required placeholder="आपका नाम *" style="flex:1;background:#050810;border:1px solid rgba(212,165,116,0.25);border-radius:8px;padding:8px 10px;color:#fff;font-size:0.82rem;">
+          <input id="qna-city" type="text" placeholder="शहर (जैसे हल्द्वानी)" style="flex:1;background:#050810;border:1px solid rgba(212,165,116,0.25);border-radius:8px;padding:8px 10px;color:#fff;font-size:0.82rem;">
+        </div>
+        <div style="display:flex;gap:8px;">
+          <input id="qna-question" type="text" required placeholder="अवधेश जी से अपना सवाल या संदेश पूछें…" style="flex:1;background:#050810;border:1px solid rgba(212,165,116,0.25);border-radius:8px;padding:8px 10px;color:#fff;font-size:0.82rem;">
+          <button type="submit" class="m-act" style="border-color:#d4a574;color:#f4d399;">Send</button>
+        </div>
+        <span id="qna-msg" style="display:none;font-size:0.78rem;color:#9ce8c0;"></span>
+      </form>
+      <div id="qna-public-list" style="display:flex;flex-direction:column;gap:8px;max-height:150px;overflow-y:auto;"></div>
+    </div>
+  </div>
+</section>
+
 <!-- ══════════════ FOOTER ══════════════ -->
 <footer>
   <div class="foot-grid">
@@ -1657,6 +1710,8 @@ footer {
         <button type="button" id="m-copy-link" class="m-act" title="Copy Direct Poem Link">🔗 Link</button>
         <button type="button" id="m-bookmark-btn" class="m-act" title="Bookmark Poem">🔖 Save</button>
         <button type="button" id="m-card-dl" class="m-act" title="Download Shareable Poem Card PNG">🖼 Card</button>
+        <button type="button" id="m-wallpaper-btn" class="m-act" title="Download 9:16 Phone Lockscreen Wallpaper">📱 Wallpaper</button>
+        <button type="button" id="m-hinglish-btn" class="m-act" title="Switch Hindi / Hinglish (Roman)">🔤 Hinglish</button>
         <button type="button" id="m-qr-btn" class="m-act" title="QR Code for this Poem">📱 QR</button>
         <button type="button" id="m-next-btn" class="m-act" title="Next Poem">⏭ Next</button>
         <span id="m-views-badge" style="margin-left:auto;font-size:0.78rem;color:#d4a574;">👁 0 views</span>
@@ -2169,6 +2224,30 @@ document.addEventListener('contextmenu', function(e) {
     <img id="qr-img" src="" alt="QR Code" style="width:200px;height:200px;border-radius:10px;background:#fff;padding:8px;margin:0 auto 10px;display:block;" />
     <p style="font-size:0.78rem;color:#a69d90;">Scan to open & read this poem directly</p>
   </div>
+</div>
+
+<!-- ══════════════ SUPPORT POET MODAL ══════════════ -->
+<div id="support-modal-ov" style="display:none;position:fixed;inset:0;z-index:10000;background:rgba(4,6,12,0.85);align-items:center;justify-content:center;padding:20px;">
+  <div style="background:#0b0f1c;border:1px solid rgba(212,165,116,0.45);border-radius:16px;padding:26px;text-align:center;color:#f5efe6;max-width:360px;width:100%;position:relative;">
+    <button id="support-close" type="button" style="position:absolute;top:10px;right:14px;background:transparent;border:none;color:#a69d90;font-size:1.2rem;cursor:pointer;">✕</button>
+    <div style="font-size:1.8rem;margin-bottom:6px;">☕</div>
+    <h4 style="font-family:'Instrument Serif',serif;font-size:1.6rem;color:#f4d399;margin-bottom:6px;">Chai for the Poet</h4>
+    <p style="font-size:0.84rem;color:#a69d90;margin-bottom:14px;">अगर मेरी कविताएँ आपके दिल को छूती हैं, तो आप इस संग्रह को सहयोग दे सकते हैं।</p>
+    <img id="support-qr-img" src="" alt="UPI QR" style="display:none;width:180px;height:180px;border-radius:10px;background:#fff;padding:8px;margin:0 auto 10px;" />
+    <div id="support-upi-text" style="font-size:0.86rem;color:#d4a574;font-weight:600;"></div>
+  </div>
+</div>
+
+<!-- ══════════════ NIGHT POETRY RADIO MINI-PLAYER ══════════════ -->
+<div id="night-radio-bar" style="position:fixed;bottom:22px;left:22px;z-index:900;background:rgba(11,17,30,0.92);border:1px solid rgba(212,165,116,0.45);border-radius:999px;padding:7px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 12px 30px rgba(0,0,0,0.65);backdrop-filter:blur(10px);color:#f5efe6;font-size:0.78rem;max-width:calc(100vw - 95px);">
+  <button id="radio-play-btn" type="button" style="background:linear-gradient(135deg,#d4a574,#b88452);color:#050810;border:none;border-radius:50%;width:28px;height:28px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;">▶</button>
+  <span id="radio-now-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px;color:#f4d399;">Night Poetry Radio</span>
+  <button id="radio-next-btn" type="button" title="Next Poem" style="background:transparent;border:none;color:#d4a574;cursor:pointer;font-size:0.88rem;">⏭</button>
+  <select id="radio-sleep-sel" title="Sleep Timer" style="background:#050810;border:1px solid rgba(212,165,116,0.3);border-radius:999px;color:#a69d90;font-size:0.7rem;padding:2px 6px;">
+    <option value="0">Timer</option>
+    <option value="10">10m</option>
+    <option value="20">20m</option>
+  </select>
 </div>
 
 <!-- ══════════════ FLOATING READER COMFORT PALETTE ══════════════ -->
