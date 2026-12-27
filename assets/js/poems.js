@@ -83,7 +83,7 @@
         .join('');
 
       const imgHtml = p.img
-        ? `<img class="pc-img" src="${escapeHtml(p.img)}" alt="${escapeHtml(p.title)}" onerror="this.outerHTML='<div class=pc-ph>${emoji}</div>'">`
+        ? `<img class="pc-img" loading="lazy" decoding="async" src="${escapeHtml(p.img)}" alt="${escapeHtml(p.title)}" onerror="this.outerHTML='<div class=pc-ph>${emoji}</div>'">`
         : `<div class="pc-ph">${emoji}</div>`;
 
       const firstLine = (p.description && p.description.trim())
@@ -302,6 +302,7 @@
     const shareClose = document.getElementById('share-modal-close');
     const vpForm = document.getElementById('visitor-poem-form');
     const vpAuthor = document.getElementById('vp-author');
+    const vpEmail = document.getElementById('vp-email');
     const vpCategory = document.getElementById('vp-category');
     const vpTitle = document.getElementById('vp-title');
     const vpContent = document.getElementById('vp-content');
@@ -326,6 +327,9 @@
       if (vpAuthor && currentUser && !vpAuthor.value) {
         vpAuthor.value = (currentUser.email || '').split('@')[0];
       }
+      if (vpEmail && currentUser && !vpEmail.value) {
+        vpEmail.value = currentUser.email || '';
+      }
       shareOv.style.display = 'flex';
     }
     function closeShareModal() {
@@ -334,10 +338,17 @@
 
     function updateNavForUser(user) {
       currentUser = user;
+      if (shareBtn) {
+        if (shareBtn.dataset.disabledByAdmin === '1') {
+          shareBtn.style.display = 'none';
+        } else {
+          shareBtn.style.display = 'inline-flex';
+          shareBtn.onclick = openShareModal;
+        }
+      }
       if (!user) {
         authBtn.textContent = '✦ Sign In';
         authBtn.onclick = openAuthModal;
-        if (shareBtn) shareBtn.style.display = 'none';
         if (logoutBtn) logoutBtn.style.display = 'none';
         return;
       }
@@ -352,17 +363,14 @@
         authBtn.textContent = `✦ ${shortName}`;
         authBtn.onclick = null;
       }
-      if (shareBtn) {
-        if (shareBtn.dataset.disabledByAdmin === '1') {
-          shareBtn.style.display = 'none';
-        } else {
-          shareBtn.style.display = 'inline-flex';
-          shareBtn.onclick = openShareModal;
-        }
-      }
       if (logoutBtn) {
         logoutBtn.style.display = 'inline-flex';
       }
+    }
+
+    if (shareBtn) {
+      shareBtn.style.display = shareBtn.dataset.disabledByAdmin === '1' ? 'none' : 'inline-flex';
+      shareBtn.onclick = openShareModal;
     }
 
     if (shareClose) shareClose.addEventListener('click', closeShareModal);
@@ -375,15 +383,16 @@
     if (vpForm) {
       vpForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        if (!client || !currentUser) return;
+        if (!client) return;
         vpMsg.style.display = 'none';
         vpSubmit.disabled = true;
         vpSubmit.textContent = 'Sending…';
 
+        const contact = (currentUser && currentUser.email) || (vpEmail && vpEmail.value.trim()) || 'Guest Visitor';
         const { error } = await client.from('poem_submissions').insert([
           {
             author_name: vpAuthor.value.trim(),
-            author_email: currentUser.email,
+            author_email: contact,
             title: vpTitle.value.trim(),
             category: vpCategory.value,
             content: vpContent.value.trim(),
@@ -878,8 +887,20 @@
       });
     }
 
-    // In-Session Bookmarks (🔖 Saved Filter + Modal Save Button)
-    const savedSet = new Set();
+    // Persistent Phone Favourites (localStorage for visitor's own bookmarks + 🔖 Saved Filter)
+    const FAV_STORAGE_KEY = 'awadhesh_saved_poems';
+    let savedList = [];
+    try {
+      const rawFav = localStorage.getItem(FAV_STORAGE_KEY);
+      if (rawFav) savedList = JSON.parse(rawFav);
+    } catch {}
+    const savedSet = new Set(Array.isArray(savedList) ? savedList : []);
+    function persistSaved() {
+      try {
+        localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify([...savedSet]));
+      } catch {}
+    }
+
     const bmBtn = document.getElementById('m-bookmark-btn');
     function syncBookmarkBtn() {
       if (!bmBtn || !activePoemKey) return;
@@ -890,6 +911,7 @@
         if (!activePoemKey) return;
         if (savedSet.has(activePoemKey)) savedSet.delete(activePoemKey);
         else savedSet.add(activePoemKey);
+        persistSaved();
         syncBookmarkBtn();
         const savedFilterBtn = document.querySelector('.fb[data-cat="__saved__"]');
         if (savedFilterBtn && savedFilterBtn.classList.contains('active')) {
@@ -897,6 +919,22 @@
         }
       });
     }
+
+    // Sticky Mobile Bottom Nav actions
+    document.getElementById('mbn-search')?.addEventListener('click', () => {
+      const inp = document.getElementById('searchInp');
+      if (inp) {
+        inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => inp.focus(), 300);
+      }
+    });
+    document.getElementById('mbn-favs')?.addEventListener('click', () => {
+      const savedBtn = document.querySelector('.fb[data-cat="__saved__"]');
+      if (savedBtn) {
+        savedBtn.click();
+        document.getElementById('poems')?.scrollIntoView({ behavior: 'smooth' });
+      }
+    });
     if (typeof global.openMod === 'function') {
       const prevOpen = global.openMod;
       global.openMod = function (id) {
@@ -1104,11 +1142,13 @@
         const client = global.SUPABASE_CONFIG && global.SUPABASE_CONFIG.getClient();
         if (!client || !activePoemKey) return;
         const author = mcName.value.trim();
+        const emailInp = document.getElementById('mc-email');
+        const author_email = emailInp ? emailInp.value.trim() : '';
         const text = mcText.value.trim();
         if (!author || !text) return;
 
         const { error } = await client.from('poem_comments').insert([
-          { poem_key: activePoemKey, author_name: author, comment: text }
+          { poem_key: activePoemKey, author_name: author, author_email, comment: text }
         ]);
         if (error) {
           alert(error.message);
