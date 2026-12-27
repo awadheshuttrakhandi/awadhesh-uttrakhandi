@@ -24,13 +24,21 @@
 }
 
 body {
-  background: radial-gradient(circle at top, #12121a 0%, var(--bg) 55%);
+  background:
+    radial-gradient(circle at 15% 10%, rgba(212, 165, 116, 0.09) 0%, transparent 40%),
+    radial-gradient(circle at 85% 20%, rgba(92, 184, 138, 0.07) 0%, transparent 38%),
+    radial-gradient(circle at top, #14141f 0%, var(--bg) 62%);
   color: var(--ivory);
   font-family: var(--font-sans);
   min-height: 100vh;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: rgba(212, 165, 116, 0.35); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--gold); }
 
 .hidden {
   display: none !important;
@@ -603,6 +611,98 @@ body[data-theme="warm-parchment"] {
   border: 1px solid rgba(212, 165, 116, 0.14);
   border-radius: 8px;
   font-size: 0.86rem;
+}
+
+/* ── STICKER STUDIO (PART-BY-PART COMPOSER) ── */
+.sticker-studio-grid {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.sticker-canvas-box {
+  background:
+    linear-gradient(45deg, rgba(255,255,255,0.04) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(255,255,255,0.04) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.04) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.04) 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.sticker-canvas-box canvas {
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  border-radius: 12px;
+  cursor: grab;
+}
+
+.sticker-parts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.part-chip {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+  color: var(--ivory);
+  font-size: 0.8rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.18s ease;
+}
+
+.part-chip:hover {
+  border-color: var(--gold);
+  background: rgba(212, 165, 116, 0.14);
+  transform: translateY(-1px);
+}
+
+.layer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+
+.layer-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.layer-item.active {
+  border-color: var(--gold);
+  background: rgba(212, 165, 116, 0.15);
+}
+
+@media (max-width: 860px) {
+  .sticker-studio-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .tb-select {
