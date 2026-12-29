@@ -224,6 +224,7 @@
           <div class="item-actions">
             <button class="btn btn-outline btn-sm" data-action="edit-poem" data-id="${escapeHtml(p.id)}">Edit</button>
             <button class="btn btn-gold btn-sm" data-action="ig-post" data-id="${escapeHtml(p.id)}">📸 IG Post</button>
+            <button class="btn btn-outline btn-sm" data-action="auto-post" data-id="${escapeHtml(p.id)}" title="Send to Make.com Webhook (IG, FB & Pinterest)">🚀 Auto-Post</button>
             <button class="btn btn-ghost btn-sm" data-action="toggle-poem-status" data-id="${escapeHtml(p.id)}">${p.status === 'published' ? 'Unpublish' : 'Publish'}</button>
             <button class="btn btn-ghost btn-sm" data-action="toggle-poem-featured" data-id="${escapeHtml(p.id)}">${p.is_featured ? '★ Unfeature' : '☆ Feature'}</button>
             <button class="btn btn-ghost btn-sm" data-action="duplicate-poem" data-id="${escapeHtml(p.id)}">Clone</button>
@@ -617,6 +618,7 @@
       const action = btn.dataset.action;
       if (action === 'edit-poem') openPoemEditor(poem);
       if (action === 'ig-post') openInstagramStudio(poem);
+      if (action === 'auto-post') triggerAutoPostWebhook(poem);
       if (action === 'preview-poem') {
         openPreview({
           badge: `${poem.category} · ${poem.status}`,
@@ -1897,6 +1899,7 @@
     const upiInp = document.getElementById('set-support-upi');
     const evTitleInp = document.getElementById('set-event-title');
     const evDateInp = document.getElementById('set-event-date');
+    const whInp = document.getElementById('set-webhook-url');
 
     if (ann) ann.value = s.announcement || '';
     if (amb) amb.value = s.ambient_effect || 'fireflies';
@@ -1905,6 +1908,7 @@
     if (upiInp) upiInp.value = s.support_upi || '';
     if (evTitleInp) evTitleInp.value = s.event_title || '';
     if (evDateInp) evDateInp.value = s.event_date || '';
+    if (whInp) whInp.value = s.webhook_url || '';
 
     if (pod) {
       const published = state.poems.filter((p) => p.status === 'published');
@@ -1942,7 +1946,8 @@
           admin_theme: document.getElementById('admin-theme-select')?.value || 'royal-gold',
           support_upi: document.getElementById('set-support-upi')?.value.trim() || '',
           event_title: document.getElementById('set-event-title')?.value.trim() || '',
-          event_date: document.getElementById('set-event-date')?.value || ''
+          event_date: document.getElementById('set-event-date')?.value || '',
+          webhook_url: document.getElementById('set-webhook-url')?.value.trim() || ''
         };
         const { error } = await state.client.from('site_settings').upsert(payload);
         if (error) return showToast(error.message, true);
@@ -2423,6 +2428,42 @@
       link.click();
       showToast('YouTube Thumbnail (1280×720) downloaded!');
     });
+  }
+
+  async function triggerAutoPostWebhook(poem) {
+    const webhookUrl = (state.settings && state.settings.webhook_url) || '';
+    if (!webhookUrl) {
+      showToast('Set your Make.com / Zapier Webhook URL in Site Settings first.', true);
+      return;
+    }
+    const baseUrl = 'https://awadheshuttrakhandi.github.io/awadhesh-uttrakhandi/';
+    const poemUrl = `${baseUrl}?poem=sb_${poem.id}`;
+    const preview = (poem.content || '').split('\n').slice(0, 4).join('\n');
+    const hashtags = '#AwadheshUttrakhandi #HindiPoetry #HindiKavita #Uttarakhand #PahadiPoetry #Shayari #HindiLiterature';
+    const payload = {
+      id: poem.id,
+      title: poem.title,
+      alt_text: `Awadhesh Uttrakhandi - ${poem.title}`,
+      category: poem.category,
+      description: poem.description || preview,
+      content: poem.content,
+      image_url: poem.image_url || `${baseUrl}assets/images/logo.png`,
+      poem_url: poemUrl,
+      hashtags,
+      caption: `${poem.title}\n\n${preview}\n\n— अवधेश उत्तराखंडी (@Awadheshuttrakhandi)\nपूरी कविता पढ़ें: ${poemUrl}\n\n${hashtags}`
+    };
+
+    try {
+      const res = await fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      showToast('🚀 Sent to Auto-Post Webhook (IG / FB / Pinterest)!');
+    } catch (err) {
+      showToast(`Webhook failed: ${err.message}`, true);
+    }
   }
 
   async function init() {
